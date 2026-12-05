@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Île Sérène | A protected granite island in the Seychelles</title>
+  <meta name="description" content="Fourteen villas on a protected granite island 31 km east of Praslin. Stay, learn with the field team and help hawksbill turtles, giant tortoises and the reef recover." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#E2E7E6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0C1717" media="(prefers-color-scheme: dark)" />
+  <meta property="og:title" content="Île Sérène, Seychelles" />
+  <meta property="og:description" content="Fourteen villas on a protected granite island in the Seychelles. Your stay pays for the reef and the nesting beach." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/media/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script>
+    // Theme before paint, and the .js flag that gates every hidden "before" state.
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      try { var t = localStorage.getItem('serene-theme'); if (t === 'light' || t === 'dark') d.dataset.theme = t; } catch (e) {}
+      try { if (sessionStorage.getItem('serene-intro')) d.classList.add('intro-seen'); } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Intro curtain: plays once per session, never blocks more than 3.4 s -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro-inner">
+      <svg class="intro-mark" viewBox="0 0 64 64"><use href="#mark" /></svg>
+      <p class="intro-name"><span>S</span><span>é</span><span>r</span><span>è</span><span>n</span><span>e</span></p>
+      <p class="intro-sub">Island sanctuary, Seychelles</p>
+      <span class="intro-bar"><i></i></span>
+    </div>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="mark" viewBox="0 0 64 64">
+        <circle cx="32" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="2.4" pathLength="1" />
+        <path d="M8 44c6-4 10-4 16 0s10 4 16 0 10-4 16 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="1" />
+        <path d="M14 52c5-3 8-3 13 0s8 3 13 0 8-3 10-1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="1" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- @include header -->
+
+  <main id="main" tabindex="-1">
+    <!-- @include hero -->
+    <div class="sheet">
+      <!-- @include promise -->
+      <!-- @include island -->
+      <!-- @include habitats -->
+      <!-- @include species -->
+      <!-- @include marquee -->
+      <!-- @include stay -->
+      <!-- @include days -->
+      <!-- @include learn -->
+      <!-- @include reef -->
+      <!-- @include rest -->
+      <!-- @include gallery -->
+      <!-- @include voices -->
+      <!-- @include support -->
+      <!-- @include plan -->
+    </div>
+  </main>
+
+  <!-- @include footer -->
+  <!-- @include overlays -->
+
+  <div class="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-disc"><b></b></span></div>
+  <div class="grain" aria-hidden="true"></div>
+  <p class="sr-only" aria-live="polite" id="announcer"></p>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

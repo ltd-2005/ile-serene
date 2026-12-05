@@ -1,0 +1,122 @@
+<section class="plan" id="plan" aria-labelledby="plan-title">
+  <div class="wrap">
+    <header class="sec-head">
+      <h2 id="plan-title" class="h2" data-split>Plan your stay, <em>with a person</em></h2>
+      <p class="lead" data-r="up">Tell us when and who. Sandra or Joël from the guest team will reply within 24 hours with availability, rates and a helicopter time.</p>
+    </header>
+
+    <div class="plan-grid">
+      <form class="enquiry" name="enquiry" method="POST" data-netlify="true" netlify-honeypot="company" data-form="enquiry" novalidate>
+        <input type="hidden" name="form-name" value="enquiry" />
+        <p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off" /></label></p>
+        <div class="steps-bar" aria-hidden="true"><i></i></div>
+        <p class="step-label" aria-live="polite" data-step-label>Step 1 of 3: Dates and guests</p>
+
+        <div class="steps" data-steps>
+          <fieldset class="step is-active" data-step="1">
+            <legend class="sr-only">Dates and guests</legend>
+            <div class="row2">
+              <div class="field"><label for="en-arrive">Arrival date</label><input id="en-arrive" name="arrival" type="date" required aria-describedby="en-arrive-err" /><p class="err" id="en-arrive-err"></p></div>
+              <div class="field"><label for="en-nights">Nights</label><input id="en-nights" name="nights" type="number" min="2" max="30" value="4" required aria-describedby="en-nights-hint en-nights-err" /><p class="hint" id="en-nights-hint">Two nights at least. Three or more includes the helicopter from Mahé.</p><p class="err" id="en-nights-err"></p></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label for="en-adults">Adults</label><input id="en-adults" name="adults" type="number" min="1" max="12" value="2" required aria-describedby="en-adults-err" /><p class="err" id="en-adults-err"></p></div>
+              <div class="field"><label for="en-kids">Children under 13</label><input id="en-kids" name="children" type="number" min="0" max="8" value="0" /></div>
+            </div>
+          </fieldset>
+
+          <fieldset class="step" data-step="2">
+            <legend class="sr-only">Where you would like to stay</legend>
+            <p class="q-label" id="en-villa-l">Where would you like to stay?</p>
+            <div class="villa-pick" role="radiogroup" aria-labelledby="en-villa-l">
+              <label class="pick"><input type="radio" name="villa" value="Takamaka House" checked /><span><b>Takamaka House</b> Sleeps 2, from €1,150</span></label>
+              <label class="pick"><input type="radio" name="villa" value="Lagoon Pavilion" /><span><b>Lagoon Pavilion</b> Sleeps 4, from €1,690</span></label>
+              <label class="pick"><input type="radio" name="villa" value="Kaz Morne" /><span><b>Kaz Morne</b> Sleeps 6, from €4,200</span></label>
+              <label class="pick"><input type="radio" name="villa" value="Field Cabin" /><span><b>Field Cabin</b> Sleeps 2, from €320</span></label>
+              <label class="pick"><input type="radio" name="villa" value="Help me choose" /><span><b>Help me choose</b> We will suggest one</span></label>
+            </div>
+            <p class="q-label" id="en-int-l">What are you most looking forward to?</p>
+            <div class="interest" role="group" aria-labelledby="en-int-l">
+              <label class="tag"><input type="checkbox" name="interests" value="Turtles" /><span>Turtles</span></label>
+              <label class="tag"><input type="checkbox" name="interests" value="Diving and reef" /><span>Diving and reef</span></label>
+              <label class="tag"><input type="checkbox" name="interests" value="Field school" /><span>Field school</span></label>
+              <label class="tag"><input type="checkbox" name="interests" value="Rest and spa" /><span>Rest and spa</span></label>
+              <label class="tag"><input type="checkbox" name="interests" value="Family time" /><span>Family time</span></label>
+              <label class="tag"><input type="checkbox" name="interests" value="Private buyout" /><span>Private buyout</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="step" data-step="3">
+            <legend class="sr-only">Your details</legend>
+            <div class="row2">
+              <div class="field"><label for="en-name">Full name</label><input id="en-name" name="name" autocomplete="name" required aria-describedby="en-name-err" /><p class="err" id="en-name-err"></p></div>
+              <div class="field"><label for="en-email">Email</label><input id="en-email" name="email" type="email" autocomplete="email" required aria-describedby="en-email-err" /><p class="err" id="en-email-err"></p></div>
+            </div>
+            <div class="field"><label for="en-phone">Phone or WhatsApp <span class="opt">(optional)</span></label><input id="en-phone" name="phone" type="tel" autocomplete="tel" /></div>
+            <div class="field"><label for="en-notes">Anything we should know? <span class="opt">(optional)</span></label><textarea id="en-notes" name="notes" rows="3" aria-describedby="en-notes-hint"></textarea><p class="hint" id="en-notes-hint">Allergies, mobility, a birthday, or a species you hope to see.</p></div>
+          </fieldset>
+        </div>
+
+        <div class="step-nav">
+          <button type="button" class="btn btn-quiet" data-step-back hidden><span class="btn-fill"></span><span class="btn-label">Back</span></button>
+          <button type="button" class="btn btn-solid" data-step-next data-magnetic><span class="btn-fill"></span><span class="btn-label">Continue</span></button>
+          <button type="submit" class="btn btn-solid" data-step-send hidden data-magnetic><span class="btn-fill"></span><span class="btn-label">Send enquiry</span></button>
+        </div>
+        <div class="form-done" hidden tabindex="-1"><h3>Thank you. We have your dates.</h3><p>Sandra or Joël will email you within 24 hours with availability and a helicopter time. If you are travelling within a week, call +248 4 381 246.</p></div>
+        <p class="form-fail" hidden>That did not send. Please try again, or email stay@ileserene.sc.</p>
+      </form>
+
+      <aside class="arrive">
+        <div class="now" data-now>
+          <p class="now-label">On the island now</p>
+          <p class="now-time"><span data-now-time>--:--</span></p>
+          <p class="now-next" data-now-next>Next helicopter leaves Mahé at 10:30</p>
+        </div>
+        <div class="routes">
+          <p class="route-pre" data-r="up">International flights land on Mahé, at Seychelles International Airport. From there:</p>
+          <div class="route" data-r="up">
+            <h3>By helicopter</h3>
+            <p>From Mahé airport, 35 minutes. Departs 10:30 and 15:15 daily. Included for stays of three nights or more; €690 per guest otherwise.</p>
+          </div>
+          <div class="route" data-r="up">
+            <h3>By boat</h3>
+            <p>From Baie Sainte Anne on Praslin, 55 minutes. Departs 08:30 and 14:00 daily. €75 per guest each way, and the only way in for day visits. Praslin is a 15-minute flight or about an hour by ferry from Mahé.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="months" data-months>
+      <h3 class="h3">When to come</h3>
+      <div class="month-row" role="tablist" aria-label="Months of the year">
+        <button role="tab" type="button" class="m m-nest" data-m="0" aria-selected="false">Jan</button>
+        <button role="tab" type="button" class="m m-nest" data-m="1" aria-selected="false">Feb</button>
+        <button role="tab" type="button" class="m m-nest" data-m="2" aria-selected="false">Mar</button>
+        <button role="tab" type="button" class="m m-calm" data-m="3" aria-selected="false">Apr</button>
+        <button role="tab" type="button" class="m m-calm" data-m="4" aria-selected="false">May</button>
+        <button role="tab" type="button" class="m m-closed" data-m="5" aria-selected="false">Jun</button>
+        <button role="tab" type="button" class="m m-closed" data-m="6" aria-selected="false">Jul</button>
+        <button role="tab" type="button" class="m m-calm" data-m="7" aria-selected="false">Aug</button>
+        <button role="tab" type="button" class="m m-calm" data-m="8" aria-selected="false">Sep</button>
+        <button role="tab" type="button" class="m m-nest" data-m="9" aria-selected="false">Oct</button>
+        <button role="tab" type="button" class="m m-nest" data-m="10" aria-selected="false">Nov</button>
+        <button role="tab" type="button" class="m m-nest" data-m="11" aria-selected="false">Dec</button>
+      </div>
+      <p class="month-key" aria-hidden="true"><span class="k k-nest">Hawksbill nesting</span><span class="k k-calm">Open</span><span class="k k-closed">Island closed</span></p>
+      <div class="month-panel" role="tabpanel" aria-live="polite" data-month-panel></div>
+    </div>
+
+    <div class="faq">
+      <h3 class="h3">Before you book</h3>
+      <div class="faq-list">
+        <details class="qa"><summary>Can we visit for the day?</summary><div class="qa-a"><p>Yes, on Tuesdays and Fridays. The 08:30 boat from Baie Sainte Anne brings up to 16 day visitors for a guided walk, lunch at Kalorife and an hour on the reef. €90 per guest, plus the boat.</p></div></details>
+        <details class="qa"><summary>Do I need a visa?</summary><div class="qa-a"><p>Most nationalities do not need a visa for the Seychelles, but every visitor needs a travel authorisation, applied for online before you fly. We send the link and a short checklist with your booking confirmation.</p></div></details>
+        <details class="qa"><summary>Are children welcome?</summary><div class="qa-a"><p>Children aged 4 and up stay in the Lagoon Pavilions and Kaz Morne. Young rangers runs every morning for ages 7 to 13, and babysitting is available in the evening.</p></div></details>
+        <details class="qa"><summary>Is there Wi-Fi?</summary><div class="qa-a"><p>In every villa, at Kalorife and in the field station. There is no signal on the trails or the beach, and most guests come to like that.</p></div></details>
+        <details class="qa"><summary>How does my stay fund the island?</summary><div class="qa-a"><p>30% of every night goes to the Sérène Foundation. In 2025 that covered 61% of the Foundation's budget. We send our annual report to every guest each March.</p></div></details>
+        <details class="qa"><summary>Can I get around with limited mobility?</summary><div class="qa-a"><p>The jetty, Kalorife, the Lagoon Pavilions and the Cinnamon House are step-free and joined by a level path. Electric buggies run on request. Tell us what you need and we will plan around it.</p></div></details>
+        <details class="qa"><summary>Can I book the whole island?</summary><div class="qa-a"><p>Yes, for up to 36 guests, from three nights. We do not offer buyouts from November to January, when hawksbills are on the beach almost every day.</p></div></details>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,67 @@
+import '@fontsource-variable/anybody/standard.css';
+import '@fontsource-variable/anybody/standard-italic.css';
+import '@fontsource/be-vietnam-pro/latin-300.css';
+import '@fontsource/be-vietnam-pro/latin-400.css';
+import '@fontsource/be-vietnam-pro/latin-500.css';
+import '@fontsource/be-vietnam-pro/latin-600.css';
+import '@fontsource/be-vietnam-pro/latin-400-italic.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/sections.css';
+
+import { env, startScroll, ScrollTrigger } from './fx/env';
+import { initMedia } from './fx/media';
+import { initHero } from './fx/hero';
+import { runIntro } from './fx/intro';
+import { splitHeads, standardReveals, photoReveals, counters, scrubWords } from './fx/reveals';
+import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt, initDrawer, initLightbox } from './fx/ui';
+import { initMap, initHabitats, initSpecies, initMarquee, initStack, initDays, initTimeline, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, bakeGrain } from './fx/sections';
+import { initForms } from './fx/forms';
+
+const root = document.documentElement;
+if (env.reduced) root.classList.add('reduced');
+if (location.search.includes('chips')) root.classList.add('show-chips');
+
+initTheme();
+bakeGrain();
+initMedia();
+startScroll();
+const hero = initHero();
+initNav();
+initMenu();
+initCursor();
+initButtons();
+initGlowAndTilt();
+initDrawer();
+initLightbox();
+initForms();
+initIslandClock();
+
+const fontsIn = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 2500))]);
+fontsIn.then(() => {
+  root.classList.add('fonts-in');
+  splitHeads();
+  standardReveals();
+  photoReveals();
+  counters();
+  scrubWords();
+  initMap();
+  initHabitats();
+  initSpecies();
+  initMarquee();
+  initStack();
+  initDays();
+  initTimeline();
+  initReef();
+  initBoard();
+  initLoop();
+  initSupport();
+  initMonths();
+  initFaq();
+  initFooter();
+  ScrollTrigger.sort();
+  ScrollTrigger.refresh();
+});
+runIntro(() => hero.intro());
+window.addEventListener('load', () => ScrollTrigger.refresh());

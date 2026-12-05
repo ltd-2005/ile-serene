@@ -1,0 +1,66 @@
+<section class="support" id="support" aria-labelledby="support-title">
+  <div class="support-band" aria-hidden="true"></div>
+  <div class="wrap support-in">
+    <header class="sec-head">
+      <p class="eyebrow">Support the work</p>
+      <h2 id="support-title" class="h2" data-split>Your stay pays for the island. <em>A gift</em> pays for more.</h2>
+      <p class="lead" data-r="up">The Sérène Foundation, a registered Seychelles charity, runs the field station, the beach patrols and the reef nursery. Guests cover 61% of its budget, and donors cover the rest.</p>
+    </header>
+
+    <div class="tiers">
+      <article class="tier tier-big" data-tilt data-glow data-r="up">
+        <figure class="ph" style="--a:#4FA3A8;--b:#173A44;--r:16/10" role="img" aria-label="Patrons snorkelling over the nursery ropes with the reef team" data-img="/media/support-patrons.jpg"><span class="ph-cap">D01 Patrons at the nursery</span></figure>
+        <div class="tier-body">
+          <h3>Patron Circle</h3>
+          <p class="tier-price">From €25,000 a year</p>
+          <p>Fund a full research season and name it. Patrons spend two nights a year on the island with the founder and get the season report before it is published.</p>
+        </div>
+      </article>
+      <article class="tier" data-tilt data-glow data-r="up">
+        <h3>Adopt a nest</h3>
+        <p class="tier-price">€160</p>
+        <p>Pays for one hawksbill clutch to be guarded for its 60 days in the sand. We email you the hatch date and the count.</p>
+      </article>
+      <article class="tier" data-tilt data-glow data-r="up">
+        <h3>Fund a nursery rope</h3>
+        <p class="tier-price">€900</p>
+        <p>One 10-metre rope and 60 coral fragments, tied and planted by the reef team. Photos of your rope every April.</p>
+      </article>
+    </div>
+
+    <form class="give" name="pledge" method="POST" data-netlify="true" netlify-honeypot="company" data-form="pledge" novalidate>
+      <input type="hidden" name="form-name" value="pledge" />
+      <p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off" /></label></p>
+      <fieldset class="amounts">
+        <legend class="give-legend">Choose an amount</legend>
+        <label class="amt"><input type="radio" name="amount" value="50" /><span>€50</span></label>
+        <label class="amt"><input type="radio" name="amount" value="160" checked /><span>€160</span></label>
+        <label class="amt"><input type="radio" name="amount" value="500" /><span>€500</span></label>
+        <label class="amt"><input type="radio" name="amount" value="900" /><span>€900</span></label>
+        <label class="amt amt-other"><input type="radio" name="amount" value="other" /><span>Other</span></label>
+      </fieldset>
+      <div class="field field-other" hidden>
+        <label for="pl-other">Your amount in euros</label>
+        <input id="pl-other" name="other_amount" inputmode="numeric" autocomplete="off" aria-describedby="pl-other-err" />
+        <p class="err" id="pl-other-err"></p>
+      </div>
+      <p class="give-impact" aria-live="polite" data-impact>€160 guards one hawksbill nest until it hatches.</p>
+      <div class="give-row">
+        <div class="field">
+          <label for="pl-name">Your name</label>
+          <input id="pl-name" name="name" autocomplete="name" required aria-describedby="pl-name-err" />
+          <p class="err" id="pl-name-err"></p>
+        </div>
+        <div class="field">
+          <label for="pl-email">Email</label>
+          <input id="pl-email" name="email" type="email" autocomplete="email" required aria-describedby="pl-email-err" />
+          <p class="err" id="pl-email-err"></p>
+        </div>
+        <button class="btn btn-solid" type="submit" data-magnetic><span class="btn-fill"></span><span class="btn-label">Send my pledge</span></button>
+      </div>
+      <p class="form-note">We email a secure payment link within one working day. Nothing is charged until you confirm.</p>
+      <div class="form-done" hidden tabindex="-1"><h3>Thank you. Your pledge is in.</h3><p>Mireille from the Foundation will email your payment link within one working day, with the name of the nest or rope you are funding.</p></div>
+      <p class="form-fail" hidden>That did not send. Please try again, or email give@ileserene.sc.</p>
+    </form>
+  </div>
+</section>
