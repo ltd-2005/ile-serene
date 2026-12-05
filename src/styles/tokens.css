@@ -28,6 +28,7 @@
   --f-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --fs-h1: clamp(40px, 4.7vw, 84px);
   --fs-h2: clamp(34px, 5vw, 84px);
+  --fs-h2-side: clamp(36px, 3.8vw, 64px);
   --fs-h3: clamp(22px, 1.9vw, 30px);
   --fs-lead: clamp(18px, 1.3vw, 22px);
   --fs-body: clamp(16px, 1.05vw, 18px);

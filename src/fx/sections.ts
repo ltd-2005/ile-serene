@@ -52,50 +52,88 @@ export function initMap() {
 }
 
 /* ================= HABITATS: pinned horizontal gallery ================= */
+/* ================= HABITATS: the twenty-minute walk ================= */
 export function initHabitats() {
-  const sec = $('[data-hscroll]');
+  const sec = $('[data-walk]');
   if (!sec) return;
-  const track = $('[data-track]', sec)!;
-  const cards = $$<HTMLElement>('.hab', sec);
-  const odo = $('[data-odo]', sec)!;
-  const setOdo = buildOdometer(odo, '01');
+  const walk = $('.walk', sec)!;
+  const plates = $$<HTMLElement>('.walk-plate', sec);
+  const stops = $$<HTMLButtonElement>('.walk-route button', sec);
+  const mins = plates.map((p) => +p.dataset.min!);
+  const total = mins[mins.length - 1];
+  const fill = $('.walk-fill', sec)!;
+  const dot = $('.walk-dot', sec)!;
+  const setMin = buildOdometer($('[data-walk-min]', sec)!, '00');
+  const blind = (p: HTMLElement, d = 1.05) => {
+    const fig = $('.walk-fig', p)!;
+    fig.classList.add('blind');
+    return gsap.fromTo(fig, { '--m': 0 }, { '--m': 100, duration: d, ease: 'architect', onComplete: () => fig.classList.remove('blind') });
+  };
+
+  // pointer pans the picture a little
+  if (env.finePointer && !env.reduced) plates.forEach((p) => {
+    const fig = $('.walk-fig', p)!;
+    fig.addEventListener('pointermove', (e) => {
+      const b = fig.getBoundingClientRect();
+      p.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
+      p.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+    });
+    fig.addEventListener('pointerleave', () => { p.style.setProperty('--px', '0'); p.style.setProperty('--py', '0'); });
+  });
+
   const mm = gsap.matchMedia();
-  mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-    const dist = () => track.scrollWidth - window.innerWidth;
-    let centres: number[] = [];
-    const measure = () => { centres = cards.map((c) => c.offsetLeft + c.offsetWidth / 2); };
-    measure();
-    const st = gsap.to(track, {
-      x: () => -dist(), ease: 'none',
-      scrollTrigger: {
-        trigger: sec, pin: '.hs-pin', start: 'top top', end: () => `+=${dist()}`, scrub: 0.8, invalidateOnRefresh: true,
-        onRefresh: measure,
-        onUpdate: (self) => {
-          gsap.set('.hs-bar i', { scaleX: self.progress });
-          const x = -gsap.getProperty(track, 'x') as number + window.innerWidth / 2;
-          let best = 0, bd = Infinity;
-          cards.forEach((c, i) => {
-            const d = Math.abs(centres[i] - x);
-            if (d < bd) { bd = d; best = i; }
-            const n = clamp(d / (window.innerWidth * 0.75), 0, 1);
-            c.style.transform = `scale(${1 - n * 0.1})`;
-            c.style.opacity = String(1 - n * 0.4);
-          });
-          setOdo(String(best + 1).padStart(2, '0'));
-        },
+  mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+    walk.classList.add('is-pinned');
+    let cur = -1;
+    const show = (i: number) => {
+      if (i === cur) return;
+      const prev = cur; cur = i;
+      stops.forEach((s, k) => { s.classList.toggle('is-on', k === i); s.classList.toggle('is-past', k < i); s.setAttribute('aria-current', k === i ? 'step' : 'false'); });
+      plates.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('was-on', k === prev); });
+      if (prev < 0) return;
+      const p = plates[i];
+      blind(p).eventCallback('onComplete', () => { $('.walk-fig', p)!.classList.remove('blind'); plates[prev]?.classList.remove('was-on'); });
+      gsap.fromTo($('.walk-ph', p), { scale: 1.2 }, { scale: 1.06, duration: 1.6, ease: 'settle' });
+      gsap.fromTo($$('.walk-body > *', p), { y: 34, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.06, ease: 'settle', delay: 0.2, overwrite: true });
+      gsap.to($$('.walk-body > *', plates[prev]), { y: -20, autoAlpha: 0, duration: 0.3, ease: 'quiet', overwrite: true });
+    };
+    show(0);
+    const st = ScrollTrigger.create({
+      trigger: sec, pin: walk, start: 'top top', end: () => '+=' + window.innerHeight * 4.2, invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const m = self.progress * total;
+        setMin(String(Math.round(m)).padStart(2, '0'));
+        fill.style.transform = 'scaleY(' + self.progress + ')';
+        dot.style.top = self.progress * 100 + '%';
+        let i = 0;
+        mins.forEach((v, k) => { if (m >= v - 1.2) i = k; });
+        show(i);
       },
     });
-    return () => { st.scrollTrigger?.kill(); cards.forEach((c) => (c.style.cssText = '')); };
-  });
-  mm.add('(max-width: 767px)', () => {
-    const onScroll = () => {
-      const i = Math.round(track.scrollLeft / (cards[0].offsetWidth + 16));
-      setOdo(String(clamp(i + 1, 1, cards.length)).padStart(2, '0'));
+    const go = (k: number) => scrollToTarget(st.start + (Math.max(0, mins[k] - 1) / total) * (st.end - st.start) + 2);
+    const onClick = (e: Event) => go(+(e.currentTarget as HTMLElement).dataset.stop!);
+    stops.forEach((s) => s.addEventListener('click', onClick));
+    // entrance: the route draws and the first plate opens
+    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top 70%', once: true } });
+    tl.from('.walk-line', { scaleY: 0, transformOrigin: '50% 0', duration: 1.3, ease: 'architect' })
+      .from(stops, { x: -24, autoAlpha: 0, duration: 0.8, stagger: 0.07, ease: 'settle' }, 0.3)
+      .add(blind(plates[0], 1.3), 0.1)
+      .from($$('.walk-body > *', plates[0]), { y: 34, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }, 0.5)
+      .from('.walk-clock', { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, 0.2);
+    return () => {
+      walk.classList.remove('is-pinned');
+      stops.forEach((s) => { s.removeEventListener('click', onClick); s.classList.remove('is-on', 'is-past'); });
+      plates.forEach((p) => p.classList.remove('is-on', 'was-on'));
+      gsap.set($$('.walk-body > *', sec), { clearProps: 'all' });
     };
-    track.addEventListener('scroll', onScroll, { passive: true });
-    return () => track.removeEventListener('scroll', onScroll);
   });
-  if (!env.reduced) gsap.from(cards, { x: 120, autoAlpha: 0, duration: 1.3, stagger: 0.1, ease: 'settle', scrollTrigger: { trigger: sec, start: 'top 70%', once: true } });
+  mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
+    plates.forEach((p) => {
+      const fig = $('.walk-fig', p)!;
+      fig.classList.add('blind'); gsap.set(fig, { '--m': 0 });
+      ScrollTrigger.create({ trigger: p, start: 'top 82%', once: true, onEnter: () => { blind(p, 1.2); gsap.from($$('.walk-body > *', p), { y: 26, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }); } });
+    });
+  });
 }
 
 /** Rolling digits: each digit is a 0-9 column that slides to its value. */
@@ -117,28 +155,83 @@ export function buildOdometer(el: HTMLElement, initial: string) {
   return set;
 }
 
-/* ================= SPECIES: flex accordion ================= */
+/* ================= SPECIES: field index grid ================= */
+const IUCN = ['LC', 'NT', 'VU', 'EN', 'CR'];
+const ST_COL: Record<string, string> = { CR: '#ff8fb4', EN: '#ffb36b', VU: '#f6d36b', LC: '#7fe0cf', NT: '#cfe07f' };
 export function initSpecies() {
-  const acc = $('[data-acc]');
-  if (!acc) return;
-  const items = $$<HTMLElement>('.acc-item', acc);
-  const open = (item: HTMLElement) => {
-    items.forEach((it) => {
-      const on = it === item;
-      it.classList.toggle('is-open', on);
-      $('button', it)!.setAttribute('aria-expanded', String(on));
-    });
+  const grid = $('[data-sp]');
+  if (!grid) return;
+  const cards = $$<HTMLElement>('.sp-card', grid);
+  const read = $('.sp-read', grid);
+  const latin = $('[data-read-latin]', grid)!;
+  const status = $('[data-read-status]', grid)!;
+  const mark = $('[data-read-mark]', grid)!;
+  const scale = $$<HTMLElement>('.sp-scale span', grid);
+  const wide = () => window.innerWidth >= 1024;
+  let cur: HTMLElement | null = null;
+
+  const layout = (card: HTMLElement) => {
+    if (!wide()) { grid.style.gridTemplateColumns = ''; grid.style.gridTemplateRows = ''; return; }
+    const c = +card.dataset.col!, r = +card.dataset.row!;
+    const cols = [1.25, 1, 1, 1].map((v, i) => (i + 1 === c ? 2.4 : v));
+    grid.style.gridTemplateColumns = cols.map((v) => `${v}fr`).join(' ');
+    grid.style.gridTemplateRows = r === 1 ? '1.55fr 1fr' : '1fr 1.55fr';
   };
-  items.forEach((it) => {
-    const b = $('button', it)!;
-    b.addEventListener('click', () => open(it));
-    // opens the moment the pointer touches the card, no hover delay
-    it.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse' || window.innerWidth < 900 || it.classList.contains('is-open')) return;
-      open(it);
+  const readout = (card: HTMLElement, animate: boolean) => {
+    const st = card.dataset.status!;
+    const k = IUCN.indexOf(st);
+    read?.style.setProperty('--k', String(k));
+    read?.style.setProperty('--st', ST_COL[st]);
+    scale.forEach((s, i) => s.classList.toggle('on', i === k));
+    status.textContent = card.dataset.label!;
+    if (!animate || env.reduced) { latin.textContent = card.dataset.latin!; return; }
+    gsap.timeline()
+      .to(latin, { yPercent: -110, duration: 0.25, ease: 'quiet' })
+      .call(() => { latin.textContent = card.dataset.latin!; })
+      .fromTo(latin, { yPercent: 110 }, { yPercent: 0, duration: 0.55, ease: 'settle' });
+    gsap.fromTo(status, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'settle', delay: 0.15 });
+  };
+  const open = (card: HTMLElement, animate = true) => {
+    if (cur === card) return;
+    cur = card;
+    cards.forEach((c) => {
+      const on = c === card;
+      c.classList.toggle('is-open', on);
+      $('button', c)!.setAttribute('aria-expanded', String(on));
     });
+    layout(card);
+    readout(card, animate);
+  };
+  open(cards.find((c) => c.classList.contains('is-open')) || cards[0], false);
+  window.addEventListener('resize', () => cur && layout(cur));
+
+  cards.forEach((card) => {
+    $('button', card)!.addEventListener('click', () => open(card));
+    // opens on first pointer contact, no hover delay
+    card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && wide()) open(card); });
+    if (env.finePointer && !env.reduced) {
+      card.addEventListener('pointermove', (e) => {
+        const b = card.getBoundingClientRect();
+        card.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
+        card.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+      });
+      card.addEventListener('pointerleave', () => { card.style.setProperty('--px', '0'); card.style.setProperty('--py', '0'); });
+    }
   });
-  if (!env.reduced) gsap.from(items, { y: 80, autoAlpha: 0, duration: 1.2, stagger: 0.08, ease: 'settle', scrollTrigger: { trigger: acc, start: 'top 80%', once: true } });
+
+  if (env.reduced) return;
+  // diagonal wipe: a triangle whose long edge sweeps from the top-left corner, staggered by grid position
+  const order = [...cards].sort((a, b) => (+a.dataset.col! + +a.dataset.row!) - (+b.dataset.col! + +b.dataset.row!));
+  const tl = gsap.timeline({ scrollTrigger: { trigger: grid, start: 'top 78%', once: true } });
+  order.forEach((c) => {
+    const d = (+c.dataset.col! + +c.dataset.row! - 2) * 0.11;
+    tl.fromTo(c, { clipPath: 'polygon(0% 0%, 0% 0%, 0% 0%)' }, { clipPath: 'polygon(0% 0%, 210% 0%, 0% 210%)', duration: 1.25, ease: 'architect', clearProps: 'clipPath' }, d);
+    tl.from($('.sp-ph', c), { scale: 1.35, duration: 1.7, ease: 'settle', clearProps: 'scale' }, d);
+    tl.from($('.sp-h button', c), { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, d + 0.45);
+  });
+  if (read) tl.from(read, { clipPath: 'inset(100% 0 0 0)', duration: 1, ease: 'architect', clearProps: 'clipPath' }, 0.5)
+    .from(mark, { xPercent: -400, duration: 1.4, ease: 'settle' }, 1.0);
+  tl.from('.sp-lead', { y: 24, autoAlpha: 0, duration: 1, ease: 'settle' }, 0.3);
 }
 
 /* ================= MARQUEE: speed follows the scroll ================= */
@@ -186,79 +279,230 @@ export function initStack() {
   });
 }
 
-/* ================= DAYS: Flip filter + floating preview ================= */
+/* ================= DAYS: programme board (filters, card file, detail panel) ================= */
+const CAT: Record<string, string> = { sea: 'Sea', forest: 'Land', learn: 'Learn', rest: 'Rest' };
 export function initDays() {
   const list = $('[data-exp-list]');
-  if (!list) return;
+  const cf = $('[data-cfile]');
+  if (!list || !cf) return;
   const rows = $$<HTMLElement>('.exp', list);
+  const slots = $$<HTMLElement>('.cf-slot', cf);
+  const hits = slots.map((s) => $<HTMLButtonElement>('.cf-hit', s)!);
   const chips = $$<HTMLButtonElement>('.chip');
+  const dp = $('[data-dp]')!;
+  const f = (k: string) => $('[data-dp-' + k + ']', dp)!;
+  const wide = () => window.innerWidth >= 1024;
+  const data = rows.map((r) => ({
+    cat: CAT[r.dataset.cat!] || '',
+    title: $('h3', r)!.textContent!,
+    what: $('.exp-what', r)!.textContent!,
+    when: $('.exp-when', r)!.textContent!,
+    len: $('.exp-len', r)!.textContent!,
+    price: $('.exp-price', r)!.textContent!,
+  }));
+
+  /* ---- detail panel ---- */
+  let shown = -1, pinned = -1;
+  const fill = (i: number, animate = true) => {
+    if (i === shown || i < 0) return;
+    shown = i;
+    const d = data[i];
+    const set = () => { f('cat').textContent = d.cat; f('title').textContent = d.title; f('what').textContent = d.what; f('when').textContent = d.when; f('len').textContent = d.len; f('price').textContent = d.price; };
+    if (!animate || env.reduced) { set(); return; }
+    gsap.killTweensOf([f('title'), f('what'), $('.dp-meta', dp)]);
+    gsap.timeline()
+      .to(f('title'), { yPercent: -105, duration: 0.2, ease: 'quiet' })
+      .to([f('what'), $('.dp-meta', dp)], { autoAlpha: 0, y: -8, duration: 0.18, ease: 'quiet' }, 0)
+      .call(set)
+      .fromTo(f('title'), { yPercent: 105 }, { yPercent: 0, duration: 0.6, ease: 'settle' })
+      .fromTo([f('what'), $('.dp-meta', dp)], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.06, ease: 'settle' }, '<0.06');
+  };
+  fill(0, false);
+
+  /* ---- card lift ---- */
+  const LIFT = [44, 15, 5];
+  let up = -1;
+  const visible = () => slots.filter((s) => !s.classList.contains('is-out'));
+  const lift = (n: number) => {
+    if (n === up) return;
+    up = n;
+    const vis = visible();
+    const at = n < 0 ? -1 : vis.indexOf(slots[n]);
+    slots.forEach((s, i) => {
+      const k = vis.indexOf(s);
+      const d = at < 0 || k < 0 ? 99 : Math.abs(k - at);
+      s.style.setProperty('--lift', String(LIFT[d] ?? 0));
+      s.classList.toggle('is-up', i === n);
+    });
+  };
+  const pin = (i: number) => {
+    pinned = pinned === i ? -1 : i;
+    slots.forEach((s, k) => s.classList.toggle('is-pinned', k === pinned));
+    dp.classList.toggle('is-locked', pinned >= 0);
+  };
+  slots.forEach((s, i) => {
+    const hit = hits[i];
+    hit.addEventListener('pointerenter', () => { lift(i); if (wide()) fill(i); });
+    hit.addEventListener('focus', () => { lift(i); fill(i); });
+    hit.addEventListener('blur', () => lift(-1));
+    hit.addEventListener('click', () => {
+      if (wide()) { pin(i); fill(i); return; }
+      const row = rows[i];
+      scrollToTarget(row, -window.innerHeight * 0.3);
+      row.classList.remove('is-flash'); void row.offsetWidth; row.classList.add('is-flash');
+    });
+  });
+  cf.addEventListener('pointerleave', () => { lift(-1); if (pinned >= 0) fill(pinned); });
+  const tabs = () => hits.forEach((h, i) => (h.tabIndex = wide() && !slots[i].classList.contains('is-out') ? 0 : -1));
+  tabs();
+  window.addEventListener('resize', tabs);
+
+  /* ---- filters: rows hide, cards sink and the rest close up ---- */
+  const restack = () => {
+    const vis = visible();
+    vis.forEach((s, k) => s.style.setProperty('--i', String(k)));
+    cf.style.setProperty('--mid', String((vis.length - 1) / 2));
+  };
   chips.forEach((c) => c.addEventListener('click', () => {
-    const f = c.dataset.filter!;
+    const fl = c.dataset.filter!;
     chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
-    const state = Flip.getState(rows);
-    rows.forEach((r) => r.classList.toggle('is-hidden', f !== 'all' && r.dataset.cat !== f));
-    const shown = rows.filter((r) => !r.classList.contains('is-hidden')).length;
-    announce(`${shown} activities shown`);
-    if (env.reduced) return;
-    Flip.from(state, { duration: 0.7, ease: 'settle', absolute: true, stagger: 0.025, onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'settle' }), onLeave: (els) => gsap.to(els, { autoAlpha: 0, duration: 0.3 }) });
+    const state = env.reduced || wide() ? null : Flip.getState(rows);
+    rows.forEach((r) => r.classList.toggle('is-hidden', fl !== 'all' && r.dataset.cat !== fl));
+    slots.forEach((s, i) => s.classList.toggle('is-out', rows[i].classList.contains('is-hidden')));
+    restack(); tabs();
+    if (pinned >= 0 && slots[pinned].classList.contains('is-out')) pin(pinned);
+    const first = slots.findIndex((s) => !s.classList.contains('is-out'));
+    if (pinned < 0) fill(first);
+    const n = rows.filter((r) => !r.classList.contains('is-hidden')).length;
+    announce(n + ' activities shown');
+    if (state) Flip.from(state, { duration: 0.7, ease: 'settle', absolute: true, stagger: 0.025, onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'settle' }), onLeave: (els) => gsap.to(els, { autoAlpha: 0, duration: 0.3 }) });
     ScrollTrigger.refresh();
   }));
-  if (!env.reduced) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
+  restack();
 
-  if (!env.finePointer || env.reduced) return;
-  const float = $('.exp-float')!, inner = $('.exp-float-in', float)!;
-  const xTo = gsap.quickTo(float, 'x', { duration: 0.65, ease: 'power3.out' }), yTo = gsap.quickTo(float, 'y', { duration: 0.65, ease: 'power3.out' });
-  const rTo = gsap.quickTo(float, 'rotate', { duration: 0.8, ease: 'power3.out' });
-  let lastX = 0, current: HTMLElement | null = null;
-  list.addEventListener('pointermove', (e) => {
-    xTo(e.clientX + 28); yTo(e.clientY - 140);
-    rTo(clamp((e.clientX - lastX) * 0.6, -8, 8)); lastX = e.clientX;
+  if (env.reduced) return;
+  /* ---- entrance: cards are dealt in from the right, panel rises ---- */
+  cf.classList.add('cf-intro');
+  slots.forEach((s) => s.style.setProperty('--in', '0'));
+  ScrollTrigger.create({
+    trigger: cf, start: 'top 78%', once: true,
+    onEnter: () => {
+      slots.forEach((s, i) => {
+        const o = { v: 0 };
+        gsap.to(o, { v: 1, duration: 1.15, delay: 0.06 * (slots.length - 1 - i), ease: 'settle', onUpdate: () => s.style.setProperty('--in', o.v.toFixed(4)), onComplete: () => { if (i === 0) cf.classList.remove('cf-intro'); } });
+      });
+    },
   });
-  rows.forEach((r) => r.addEventListener('pointerenter', () => {
-    if (current === r) return; current = r;
-    const fig = phFrom(r);
-    inner.replaceChildren(fig);
-    gsap.fromTo(fig, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 0.6, ease: 'architect' });
-  }));
-  list.addEventListener('pointerenter', () => gsap.to(float, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'settle' }));
-  list.addEventListener('pointerleave', () => { current = null; gsap.to(float, { autoAlpha: 0, scale: 0.6, duration: 0.4, ease: 'quiet' }); });
+  gsap.from([...$$('.chip'), dp], { y: 28, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: dp.parentElement!, start: 'top 70%', once: true } });
+  if (!wide()) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
 
-/* ================= LEARN: pinned timeline with a rolling clock ================= */
+/* ================= LEARN: the day dial ================= */
 export function initTimeline() {
-  const pin = $('[data-timeline]');
+  const pin = $('[data-dial]');
   if (!pin) return;
   const steps = $$<HTMLElement>('.tl-step', pin);
+  const photos = $$<HTMLElement>('.dial-ph', pin);
+  const marks = $$<HTMLButtonElement>('.dial-marks button', pin);
+  const dial = $('.dial', pin)!;
+  const fill = $('.dial-fill', pin)!;
+  const ptr = $('.dial-ptr', pin)!;
+  const ghost = $('.dial-ghost', pin)!;
+  const nextT = $('[data-next-time]', pin)!, nextN = $('[data-next-title]', pin)!;
+  const times = steps.map((s) => { const [h, m] = s.dataset.time!.split(':').map(Number); return h + m / 60; });
+  const T0 = 6, SPAN = 15, n = steps.length, PAD = 0.6;
+  const ang = (t: number) => (t - T0) * 18 - 135; // pointer is drawn at 12 o'clock
   const setH = buildOdometer($('[data-clock-h]', pin)!, '06');
   const setM = buildOdometer($('[data-clock-m]', pin)!, '00');
-  const line = $('.tl-line i', pin)!;
-  let cur = 0;
-  const go = (n: number) => {
-    if (n === cur) return;
-    const dir = n > cur ? 1 : -1;
-    const from = steps[cur], to = steps[n];
-    cur = n;
-    const [h, m] = to.dataset.time!.split(':');
-    setH(h); setM(m);
-    line.style.transform = `scaleX(${(n + 1) / steps.length})`;
-    steps.forEach((s) => s.classList.toggle('is-active', s === to || s === from));
-    gsap.killTweensOf([from, to, $$('.ph, div > *', from), $$('.ph, div > *', to)]);
-    gsap.to($$('div > *', from), { yPercent: -40 * dir, autoAlpha: 0, duration: 0.45, stagger: 0.04, ease: 'quiet' });
-    gsap.to($('.ph', from), { clipPath: dir > 0 ? 'inset(0 0 100% 0)' : 'inset(100% 0 0 0)', duration: 0.7, ease: 'architect', onComplete: () => { if (cur !== steps.indexOf(from)) from.classList.remove('is-active'); } });
-    gsap.fromTo($('.ph', to), { clipPath: dir > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)' }, { clipPath: 'inset(0% 0 0% 0)', duration: 0.9, ease: 'architect', delay: 0.1 });
-    gsap.fromTo($$('div > *', to), { yPercent: 50 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'settle', delay: 0.25 });
+  const text = (s: HTMLElement) => $$('.tl-text > *', s);
+
+  const setTime = (t: number) => {
+    fill.style.strokeDashoffset = String(1 - (t - T0) / SPAN);
+    ptr.setAttribute('transform', 'rotate(' + ang(t).toFixed(2) + ' 300 300)');
+    let h = Math.floor(t), m = Math.round(((t - h) * 60) / 5) * 5;
+    if (m === 60) { h += 1; m = 0; }
+    setH(String(h).padStart(2, '0')); setM(String(m).padStart(2, '0'));
   };
+
+  let cur = -1;
+  const go = (i: number, animate = true) => {
+    if (i === cur) return;
+    const prev = cur, dir = i > prev ? 1 : -1;
+    cur = i;
+    marks.forEach((b, k) => { b.classList.toggle('is-on', k === i); b.classList.toggle('is-past', k < i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); });
+    steps.forEach((s, k) => s.classList.toggle('is-active', k === i || k === prev));
+    photos.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('was-on', k === prev); });
+    const nx = steps[i + 1];
+    nextT.textContent = nx ? nx.dataset.time! : '21:00';
+    nextN.textContent = nx ? $('h3', nx)!.textContent! : 'Lights out at the field station';
+    if (!animate || prev < 0) { steps.forEach((s, k) => s.classList.toggle('is-active', k === i)); return; }
+    const ph = photos[i];
+    ph.classList.add('wipe');
+    gsap.fromTo(ph, { '--w': 0 }, { '--w': 1, duration: 0.95, ease: 'move', overwrite: true, onComplete: () => { ph.classList.remove('wipe'); photos[prev]?.classList.remove('was-on'); } });
+    gsap.fromTo(ph, { scale: 1.2 }, { scale: 1.08, duration: 1.4, ease: 'settle' });
+    gsap.to(text(steps[prev]), { yPercent: -60 * dir, autoAlpha: 0, duration: 0.35, stagger: 0.03, ease: 'quiet', overwrite: true, onComplete: () => { if (cur !== prev) steps[prev].classList.remove('is-active'); } });
+    gsap.fromTo(text(steps[i]), { yPercent: 70 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'settle', delay: 0.18, overwrite: true });
+  };
+
+  // pointer pans the picture a little
+  if (env.finePointer && !env.reduced) {
+    dial.addEventListener('pointermove', (e) => {
+      const b = dial.getBoundingClientRect();
+      dial.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
+      dial.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+    });
+    dial.addEventListener('pointerleave', () => { dial.style.setProperty('--px', '0'); dial.style.setProperty('--py', '0'); });
+  }
+  // hovering a marker swings a ghost pointer to it
+  marks.forEach((b, k) => {
+    const on = () => { ghost.setAttribute('transform', 'rotate(' + ang(times[k]).toFixed(2) + ' 300 300)'); ghost.classList.add('on'); };
+    const off = () => ghost.classList.remove('on');
+    b.addEventListener('pointerenter', on); b.addEventListener('focus', on);
+    b.addEventListener('pointerleave', off); b.addEventListener('blur', off);
+  });
+
   const mm = gsap.matchMedia();
   mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-    gsap.set($$('div > *', pin), { clearProps: 'all' });
+    pin.classList.add('is-dial');
+    go(0, false); setTime(times[0]);
     const st = ScrollTrigger.create({
-      trigger: pin, pin: true, start: 'top top', end: () => `+=${window.innerHeight * (steps.length - 1) * 0.6}`, scrub: true,
-      onUpdate: (s) => go(Math.min(steps.length - 1, Math.floor(s.progress * steps.length))),
+      trigger: pin, pin: true, start: 'top top', end: () => '+=' + window.innerHeight * (n - 1) * 0.62, invalidateOnRefresh: true,
+      onUpdate: (s) => {
+        const k = clamp(s.progress * (n - 1 + PAD * 2) - PAD, 0, n - 1);
+        const i = Math.min(n - 1, Math.floor(k + 0.001));
+        const t = i >= n - 1 ? times[n - 1] : lerp(times[i], times[i + 1], k - i);
+        setTime(t); go(i);
+      },
     });
-    return () => { st.kill(); steps.forEach((s, i) => { s.classList.toggle('is-active', i === 0); gsap.set([s, $('.ph', s), $$('div > *', s)], { clearProps: 'all' }); }); cur = 0; };
+    const onClick = (e: Event) => {
+      const k = +(e.currentTarget as HTMLElement).dataset.step!;
+      scrollToTarget(st.start + ((k + 0.02 + PAD) / (n - 1 + PAD * 2)) * (st.end - st.start));
+    };
+    marks.forEach((b) => b.addEventListener('click', onClick));
+    // entrance: the ring draws, ticks and markers appear, the first picture wipes in
+    const tl = gsap.timeline({ scrollTrigger: { trigger: pin, start: 'top 65%', once: true } });
+    tl.fromTo('.dial-track', { strokeDashoffset: 1, strokeDasharray: 1 }, { strokeDashoffset: 0, duration: 1.4, ease: 'architect' })
+      .from('.dial-ticks line', { autoAlpha: 0, duration: 0.4, stagger: 0.02, ease: 'quiet' }, 0.2)
+      .from('.dial-labels text', { autoAlpha: 0, duration: 0.5, stagger: 0.05 }, 0.5)
+      .from(marks, { scale: 0, duration: 0.6, stagger: 0.07, ease: 'back.out(2)' }, 0.6)
+      .fromTo(photos[0], { '--w': 0 }, { '--w': 1, duration: 1.1, ease: 'move', onStart: () => photos[0].classList.add('wipe'), onComplete: () => photos[0].classList.remove('wipe') }, 0.4)
+      .from('.dial-clock', { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, 0.7)
+      .from(text(steps[0]), { yPercent: 60, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }, 0.6)
+      .from('.dial-next', { autoAlpha: 0, duration: 0.6 }, 1.1);
+    return () => {
+      pin.classList.remove('is-dial');
+      marks.forEach((b) => b.removeEventListener('click', onClick));
+      steps.forEach((s) => { s.classList.remove('is-active'); gsap.set(text(s), { clearProps: 'all' }); });
+      cur = -1;
+    };
   });
   mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
-    steps.forEach((s) => gsap.from(s, { y: 50, autoAlpha: 0, duration: 1, ease: 'settle', scrollTrigger: { trigger: s, start: 'top 88%', once: true } }));
+    steps.forEach((s) => {
+      const ph = $('.ph', s);
+      const tl = gsap.timeline({ scrollTrigger: { trigger: s, start: 'top 85%', once: true } });
+      if (ph) tl.fromTo(ph, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'architect', clearProps: 'clipPath' });
+      tl.from(text(s), { y: 30, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }, 0.3);
+    });
   });
 }
 
@@ -347,7 +591,6 @@ export function initLoop() {
   const cards = $$<HTMLElement>('.q', stage);
   const counter = $('[data-loop-i]', loop)!;
   const n = cards.length;
-  cards.forEach((c) => c.insertAdjacentHTML('beforeend', '<span class="gloss" aria-hidden="true"></span>'));
   let target = 0, pos = 0, raf = 0, last = 0;
   const wrap = (v: number) => ((v % n) + n) % n;
   const render = () => {
@@ -390,8 +633,6 @@ export function initLoop() {
   });
   const end = () => { if (!dragging) return; dragging = false; target = Math.round(target); go(0); };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
-  // card gloss follows the pointer
-  if (env.finePointer) cards.forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--gx', `${e.clientX - r.left}px`); c.style.setProperty('--gy', `${e.clientY - r.top}px`); }));
   new ResizeObserver(render).observe(stage);
   gsap.from(stage, { y: 80, autoAlpha: 0, duration: 1.3, ease: 'settle', scrollTrigger: { trigger: stage, start: 'top 85%', once: true } });
 }
@@ -413,6 +654,15 @@ export function initSupport() {
     '900': '€900 plants one nursery rope with 60 coral fragments.',
     other: 'Every amount goes to the beach patrols and the reef nursery.',
   };
+  // tier tiles preselect their amount in the pledge form
+  $$<HTMLButtonElement>('[data-pick]', sec).forEach((b) => b.addEventListener('click', () => {
+    const r = $<HTMLInputElement>(`input[name="amount"][value="${b.dataset.pick}"]`, form);
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    scrollToTarget(form, -window.innerHeight * 0.2);
+    setTimeout(() => r.focus({ preventScroll: true }), env.reduced ? 0 : 900);
+  }));
   form.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.name !== 'amount') return;
@@ -521,47 +771,6 @@ export function initFooter() {
 /* ================= DAYS: card file of the thirteen activities =================
    Cards stand in a row like an index drawer. The card under the pointer rises out of the file at once and
    its neighbours lift a little; the hit areas never move, so a raised card cannot slip out from under the pointer. */
-export function initCardFile() {
-  const cf = $('[data-cfile]');
-  if (!cf) return;
-  const slots = $$<HTMLElement>('.cf-slot', cf);
-  const rows = $$<HTMLElement>('.exp', $('[data-exp-list]') || document);
-  const LIFT = [44, 15, 5];
-  let cur = -1;
-  const lift = (n: number) => {
-    if (n === cur) return;
-    cur = n;
-    slots.forEach((s, i) => {
-      const d = Math.abs(i - n);
-      s.style.setProperty('--lift', String(n < 0 ? 0 : LIFT[d] ?? 0));
-      s.classList.toggle('is-up', i === n);
-    });
-  };
-  slots.forEach((s, i) => {
-    const hit = $('.cf-hit', s)!;
-    hit.addEventListener('pointerenter', () => lift(i));
-    hit.addEventListener('click', () => {
-      const row = rows[i];
-      if (!row) return;
-      if (row.classList.contains('is-hidden')) ($('.chip[data-filter="all"]') as HTMLButtonElement | null)?.click();
-      scrollToTarget(row, -window.innerHeight * 0.3);
-      row.classList.remove('is-flash');
-      void row.offsetWidth;
-      row.classList.add('is-flash');
-    });
-  });
-  cf.addEventListener('pointerleave', () => lift(-1));
-  if (env.reduced) return;
-  cf.classList.add('cf-intro');
-  slots.forEach((s) => s.style.setProperty('--in', '0'));
-  ScrollTrigger.create({
-    trigger: cf, start: 'top 82%', once: true,
-    onEnter: () => {
-      const o = slots.map(() => ({ v: 0 }));
-      o.forEach((x, i) => gsap.to(x, { v: 1, duration: 1.1, delay: 0.05 * i, ease: 'settle', onUpdate: () => slots[i].style.setProperty('--in', String(x.v)), onComplete: () => { if (i === slots.length - 1) cf.classList.remove('cf-intro'); } }));
-    },
-  });
-}
 
 /* ================= HANDOFF: picture grows to full screen, then the dark gallery panel rolls down over it ================= */
 export function initHandoff() {

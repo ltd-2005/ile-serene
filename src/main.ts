@@ -14,7 +14,7 @@ import { initHero } from './fx/hero';
 import { runIntro } from './fx/intro';
 import { splitHeads, standardReveals, photoReveals, counters, scrubWords } from './fx/reveals';
 import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt, initDrawer, initLightbox } from './fx/ui';
-import { initMap, initHabitats, initSpecies, initMarquee, initStack, initDays, initTimeline, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initCardFile, initHandoff } from './fx/sections';
+import { initMap, initHabitats, initSpecies, initMarquee, initStack, initDays, initTimeline, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initHandoff } from './fx/sections';
 import { initForms } from './fx/forms';
 
 const root = document.documentElement;
@@ -49,7 +49,6 @@ fontsIn.then(() => {
   initMarquee();
   initStack();
   initDays();
-  initCardFile();
   initTimeline();
   initReef();
   initHandoff();
