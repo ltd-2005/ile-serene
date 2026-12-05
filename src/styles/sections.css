@@ -24,7 +24,7 @@
 .ridge-near { fill: #1a2a28; }
 .ridge-lamp { fill: #ffd28f; filter: drop-shadow(0 0 6px #ffb766); animation: lamp 4s var(--e-quiet) infinite alternate; }
 @keyframes lamp { from { opacity: 0.65; } to { opacity: 1; } }
-.ridge-img { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; display: none; }
+.ridge-img { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; transform: translateY(11%); display: none; }
 .hl-ridge.has-img .ridge { display: none; }
 .hl-ridge.has-img .ridge-img { display: block; }
 .hero-mist { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.95; }

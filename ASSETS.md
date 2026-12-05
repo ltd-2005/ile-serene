@@ -4,9 +4,11 @@ The site uses exactly 50 photos and films. Several shots appear in more than one
 
 **People:** no portraits and no close-ups of anyone. People may appear only in wide shots of two or three people doing something, small in the frame and turned away from the camera.
 
-**To add a shot:** save it in `public/media/` with the exact file name below. The page picks it up with no code change. JPG or WebP, about 2400 px on the long side and under 500 KB, works well. Shoot with some room around the subject, because the same photo is cropped differently in different sections.
+**Status:** all 50 shots are in `public/media/` (added 5 Dec 2026). Photos are high-quality progressive JPEGs (quality 86, original size, about 280 KB each). The page fetches every photo in the background, nearest first, as soon as the hero is up, so each one is ready before you scroll to it.
 
-**The hero needs shots 1 and 2 with identical framing.** The SÉRÈNE wordmark sits between the film and the cut-out, so it looks like it is behind the hill. If you only have one film, send it and I will cut the foreground out for you.
+**To replace a shot:** save the new file in `public/media/` under the same name. The page picks it up with no code change.
+
+**Shot 1** has three files: the film `01-hero-dawn.mp4` (sound removed, plays once and holds on the risen sun), `01-hero-dawn-poster.jpg` (the film's first frame, shown while it loads) and `01-hero-dawn.jpg` (the separate dawn still, shown instead of the film with reduced motion or data saver on). **Shot 2** arrived with the transparency checkerboard baked into the pixels, so the sky was keyed out to make `02-hero-ridge.webp`.
 
 | # | File name | Caption on the page | What to shoot | Shape | Used in |
 |---|---|---|---|---|---|
