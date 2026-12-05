@@ -1,26 +1,26 @@
 /* Île Sérène: design tokens
-   Palette from the island itself: pale granite, takamaka green, the lagoon over white sand, and the coral of first light.
-   Corner rule: pills for buttons, chips and hotspots; 18px for panels and cards; 10px for inputs; 4px for photos. */
+   Palette: bright morning base and ink navy, with full-colour sections for the deep ocean, takamaka forest, night sky, lagoon, pink granite and sun. Hibiscus is the accent on light ground.
+   Corner rule: barely rounded. 4px for buttons, chips and inputs; 6px for panels and cards; 2px for photos. Only dots stay round. */
 
 :root {
-  /* light: "granite" */
-  --bg: #e2e7e6;
-  --bg-2: #eef1f0;
-  --bg-3: #d2dcdb;
-  --ink: #14201f;
-  --ink-2: #3f4d4a;
-  --ink-3: #5c6a66;
-  --line: rgb(20 32 31 / 0.14);
-  --line-2: rgb(20 32 31 / 0.26);
-  --canopy: #163a35;
-  --canopy-ink: #e2edea;
-  --lagoon: #2f9a96;
-  --accent: #d4553a;
-  --accent-ink: #14201f;
-  --on-photo: #eef2ee;
-  --veil: rgb(14 23 22 / 0.55);
-  --shadow: 0 30px 80px -30px rgb(22 58 53 / 0.35);
-  --glow: rgb(255 246 230 / 0.55);
+  /* light: "morning" — bright and cool, ink navy, hibiscus accent */
+  --bg: #f5f8fa;
+  --bg-2: #fcfdfe;
+  --bg-3: #e7edf1;
+  --ink: #0d1b2a;
+  --ink-2: #3b4b5c;
+  --ink-3: #5c6c7d;
+  --line: rgb(13 27 42 / 0.13);
+  --line-2: rgb(13 27 42 / 0.25);
+  --canopy: #0b2a42;
+  --canopy-ink: #eef5f8;
+  --lagoon: #0e9f9b;
+  --accent: #d93a73;
+  --accent-ink: #fdf5f8;
+  --on-photo: #f3f7f9;
+  --veil: rgb(8 20 31 / 0.55);
+  --shadow: 0 30px 80px -30px rgb(11 42 66 / 0.28);
+  --glow: rgb(255 255 255 / 0.6);
 
   /* type */
   --f-display: 'Anybody Variable', 'Be Vietnam Pro', system-ui, sans-serif;
@@ -38,10 +38,10 @@
   --m: max(4vw, 16px);
   --gut: clamp(16px, 1.6vw, 24px);
   --sec: clamp(96px, 13vw, 200px);
-  --r-pill: 999px;
-  --r-panel: 18px;
-  --r-input: 10px;
-  --r-photo: 4px;
+  --r-pill: 4px;
+  --r-panel: 6px;
+  --r-input: 4px;
+  --r-photo: 2px;
 
   /* motion */
   --e-architect: cubic-bezier(0.76, 0, 0.24, 1);
@@ -61,45 +61,65 @@
   --z-menu: 90;
   --z-intro: 100;
   --z-cursor: 110;
-  --z-grain: 120;
 }
 
-/* dark: "night lagoon" */
+/* dark: "night ocean" */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0c1717;
-    --bg-2: #132322;
-    --bg-3: #0a1110;
-    --ink: #dce5e1;
-    --ink-2: #a9b7b2;
-    --ink-3: #8a9994;
-    --line: rgb(220 229 225 / 0.12);
-    --line-2: rgb(220 229 225 / 0.24);
-    --canopy: #13312d;
-    --canopy-ink: #e4ece7;
-    --lagoon: #5cc0b8;
-    --accent: #ee7457;
-    --accent-ink: #0e1716;
-    --veil: rgb(4 9 9 / 0.62);
+    --bg: #08141f;
+    --bg-2: #0f1e2c;
+    --bg-3: #050e16;
+    --ink: #e6eef4;
+    --ink-2: #a9b8c5;
+    --ink-3: #8597a6;
+    --line: rgb(230 238 244 / 0.12);
+    --line-2: rgb(230 238 244 / 0.24);
+    --canopy: #0e3350;
+    --canopy-ink: #eef5f8;
+    --lagoon: #3ccfc8;
+    --accent: #ff6fa0;
+    --accent-ink: #08141f;
+    --veil: rgb(2 6 10 / 0.62);
     --shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6);
-    --glow: rgb(160 220 210 / 0.22);
+    --glow: rgb(160 220 240 / 0.2);
   }
 }
 :root[data-theme='dark'] {
-  --bg: #0c1717;
-  --bg-2: #132322;
-  --bg-3: #0a1110;
-  --ink: #dce5e1;
-  --ink-2: #a9b7b2;
-  --ink-3: #8a9994;
-  --line: rgb(220 229 225 / 0.12);
-  --line-2: rgb(220 229 225 / 0.24);
-  --canopy: #13312d;
-  --canopy-ink: #e4ece7;
-  --lagoon: #5cc0b8;
-  --accent: #ee7457;
-  --accent-ink: #0e1716;
-  --veil: rgb(4 9 9 / 0.62);
+  --bg: #08141f;
+  --bg-2: #0f1e2c;
+  --bg-3: #050e16;
+  --ink: #e6eef4;
+  --ink-2: #a9b8c5;
+  --ink-3: #8597a6;
+  --line: rgb(230 238 244 / 0.12);
+  --line-2: rgb(230 238 244 / 0.24);
+  --canopy: #0e3350;
+  --canopy-ink: #eef5f8;
+  --lagoon: #3ccfc8;
+  --accent: #ff6fa0;
+  --accent-ink: #08141f;
+  --veil: rgb(2 6 10 / 0.62);
   --shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6);
-  --glow: rgb(160 220 210 / 0.22);
+  --glow: rgb(160 220 240 / 0.2);
 }
+
+/* ============ section tones ============
+   Each section can carry its own palette. Components read the same variables, so they recolour themselves. */
+[data-tone] { background: var(--bg); color: var(--ink); }
+[data-tone='ocean'], [data-tone='forest'], [data-tone='indigo'] {
+  --bg-2: rgb(238 245 248 / 0.06); --bg-3: rgb(238 245 248 / 0.1);
+  --line: rgb(238 245 248 / 0.14); --line-2: rgb(238 245 248 / 0.28);
+  --glow: rgb(200 235 245 / 0.16); --shadow: 0 30px 80px -30px rgb(0 0 0 / 0.55);
+}
+[data-tone='ocean'] { --bg: #0b2a42; --ink: #eef5f8; --ink-2: #b6c8d6; --ink-3: #8fa6b8; --accent: #f6b94a; --accent-ink: #0b2a42; --lagoon: #4fd6cd; }
+[data-tone='forest'] { --bg: #0f3b31; --ink: #eaf4ef; --ink-2: #b3ccc2; --ink-3: #8eab9f; --accent: #5fe0cf; --accent-ink: #0f3b31; --lagoon: #5fe0cf; }
+[data-tone='indigo'] { --bg: #1b1e3c; --ink: #eeeff8; --ink-2: #bec1da; --ink-3: #9599b9; --accent: #ff86b0; --accent-ink: #1b1e3c; --lagoon: #6fd8d0; }
+[data-tone='lagoon'] { --bg: #dcf2ef; --bg-2: #ecf8f7; --bg-3: #c7e7e3; --accent: #c4306a; --line: rgb(13 27 42 / 0.14); }
+[data-tone='granite'] { --bg: #f6e7e2; --bg-2: #fbf2ef; --bg-3: #ecd6cf; --accent: #0b7f7b; --lagoon: #0b7f7b; }
+[data-tone='sun'] { --bg: #f6b94a; --ink: #0d1b2a; --ink-2: #0d1b2a; --line: rgb(13 27 42 / 0.2); --accent: #0d1b2a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-tone='lagoon'] { --bg: #0a2427; --bg-2: rgb(230 244 244 / 0.05); --bg-3: rgb(230 244 244 / 0.09); --ink: #e3f1f0; --ink-2: #a6c3c1; --ink-3: #83a3a1; --line: rgb(230 244 244 / 0.13); --accent: #ff7fa9; }
+  :root:not([data-theme='light']) [data-tone='granite'] { --bg: #21171a; --bg-2: rgb(246 231 226 / 0.05); --bg-3: rgb(246 231 226 / 0.09); --ink: #f3e9e6; --ink-2: #c9b7b2; --ink-3: #a8948f; --line: rgb(246 231 226 / 0.13); --accent: #4fd6cd; }
+}
+:root[data-theme='dark'] [data-tone='lagoon'] { --bg: #0a2427; --bg-2: rgb(230 244 244 / 0.05); --bg-3: rgb(230 244 244 / 0.09); --ink: #e3f1f0; --ink-2: #a6c3c1; --ink-3: #83a3a1; --line: rgb(230 244 244 / 0.13); --accent: #ff7fa9; }
+:root[data-theme='dark'] [data-tone='granite'] { --bg: #21171a; --bg-2: rgb(246 231 226 / 0.05); --bg-3: rgb(246 231 226 / 0.09); --ink: #f3e9e6; --ink-2: #c9b7b2; --ink-3: #a8948f; --line: rgb(246 231 226 / 0.13); --accent: #4fd6cd; }

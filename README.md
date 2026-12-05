@@ -15,7 +15,7 @@ npm run build    # outputs dist/
 ## Where things live
 
 - `index.html` page shell; sections are pulled in from `src/partials/*.html` at build time
-- `src/styles/tokens.css` colours, type, spacing, easing (light "granite" and dark "night lagoon" themes)
+- `src/styles/tokens.css` colours, type, spacing, easing (bright "morning" and dark "night ocean" themes, plus per-section tones set with `data-tone`)
 - `src/fx/` motion and behaviour, one file per area (`hero.ts` holds the cloud effect in the hero)
 - `public/media/` photos and films; see `ASSETS.md` for every file name
 

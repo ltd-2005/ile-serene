@@ -54,11 +54,25 @@ export function initHero() {
   let last = performance.now(), running = false, visible = true, lastPointer = performance.now(), t0 = 0;
   const ghost = { on: false, t: 0 };
 
-  const addMark = (cx: number, cy: number, strength = 1) => {
-    const prev = marks[marks.length - 1];
-    if (prev && Math.hypot(prev.x - cx, prev.y - cy) < 0.012) { prev.life = Math.max(prev.life, strength); return; }
-    marks.push({ x: cx, y: cy, life: strength, r: 0.085 + Math.random() * 0.03 });
-    if (marks.length > 90) marks.shift();
+  /* The brush eases toward the pointer every frame and stamps soft marks at a fixed spacing
+     along its path, so a fast swipe leaves one continuous clearing instead of separate holes. */
+  const HEAL = 2.4; // seconds for a mark to close again (was 1.6)
+  const BRUSH = 0.095;
+  const brush = { x: -1, y: -1, tx: -1, ty: -1, on: false, power: 1 };
+  const stamp = (cx: number, cy: number, strength: number) => {
+    marks.push({ x: cx, y: cy, life: strength, r: BRUSH });
+    if (marks.length > 420) marks.shift();
+  };
+  const stroke = (ax: number, ay: number, bx: number, by: number, strength: number) => {
+    const R = BRUSH * Math.max(W, H);
+    const d = Math.hypot((bx - ax) * W, (by - ay) * H);
+    const step = Math.max(1, R * 0.22);
+    const n = Math.max(1, Math.ceil(d / step));
+    for (let i = 1; i <= n; i++) stamp(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n, strength);
+  };
+  const aim = (nx: number, ny: number, power: number) => {
+    if (brush.x < 0) { brush.x = nx; brush.y = ny; stamp(nx, ny, power); }
+    brush.tx = nx; brush.ty = ny; brush.on = true; brush.power = power;
   };
 
   const draw = (now: number) => {
@@ -90,18 +104,27 @@ export function initHero() {
       ghost.t += dt * 0.22;
       const gx = 0.15 + 0.7 * ((Math.sin(ghost.t * 2.1) + 1) / 2);
       const gy = 0.62 + Math.sin(ghost.t * 3.3) * 0.08;
-      addMark(gx, gy, 0.55);
+      aim(gx, gy, 0.55);
+    }
+    // move the brush toward its target and paint the path it covered
+    if (brush.on) {
+      const k = 1 - Math.exp(-dt * 22);
+      const nx = brush.x + (brush.tx - brush.x) * k, ny = brush.y + (brush.ty - brush.y) * k;
+      if (Math.hypot((nx - brush.x) * W, (ny - brush.y) * H) > 0.5) stroke(brush.x, brush.y, nx, ny, brush.power);
+      brush.x = nx; brush.y = ny;
     }
 
-    // clear where the hand has been; marks heal over ~1.6 s
+    // clear where the hand has been; marks heal over HEAL seconds with an eased fade
     ctx.globalCompositeOperation = 'destination-out';
     for (let i = marks.length - 1; i >= 0; i--) {
       const m = marks[i];
-      m.life -= dt / 1.6;
+      m.life -= dt / HEAL;
       if (m.life <= 0) { marks.splice(i, 1); continue; }
-      const R = m.r * Math.max(W, H) * (1.15 - m.life * 0.15);
+      const e = m.life * m.life * (3 - 2 * m.life);
+      const R = m.r * Math.max(W, H) * (1.12 - e * 0.12);
       const g = ctx.createRadialGradient(m.x * W, m.y * H, 0, m.x * W, m.y * H, R);
-      g.addColorStop(0, `rgba(0,0,0,${0.9 * m.life})`);
+      g.addColorStop(0, `rgba(0,0,0,${0.32 * e})`);
+      g.addColorStop(0.45, `rgba(0,0,0,${0.2 * e})`);
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.fillRect(m.x * W - R, m.y * H - R, R * 2, R * 2);
@@ -127,14 +150,15 @@ export function initHero() {
   const onMove = (cx: number, cy: number) => {
     const r = hero.getBoundingClientRect();
     const nx = (cx - r.left) / r.width, ny = (cy - r.top) / r.height;
-    lastPointer = performance.now(); ghost.on = false;
+    lastPointer = performance.now();
+    if (ghost.on) { ghost.on = false; brush.x = -1; }
     if (!env.reduced) {
-      addMark(nx, ny, 1);
+      aim(nx, ny, 1);
       if (env.finePointer) movers.forEach((m) => { m.x(-(nx - 0.5) * m.d * r.width); m.y(-(ny - 0.5) * m.d * r.height * 0.6); });
     }
   };
   hero.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY), { passive: true });
-  hero.addEventListener('pointerleave', () => movers.forEach((m) => { m.x(0); m.y(0); }));
+  hero.addEventListener('pointerleave', () => { brush.on = false; brush.x = -1; movers.forEach((m) => { m.x(0); m.y(0); }); });
 
   /* ---------- scroll: the hero sinks under the reading sheet ---------- */
   if (!env.reduced) {
