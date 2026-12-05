@@ -1,0 +1,82 @@
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { Flip } from 'gsap/Flip';
+import { CustomEase } from 'gsap/CustomEase';
+import { Draggable } from 'gsap/Draggable';
+import { InertiaPlugin } from 'gsap/InertiaPlugin';
+import Lenis from 'lenis';
+
+gsap.registerPlugin(ScrollTrigger, SplitText, Flip, CustomEase, Draggable, InertiaPlugin);
+gsap.config({ force3D: true, nullTargetWarn: false });
+ScrollTrigger.config({ ignoreMobileResize: true });
+
+CustomEase.create('architect', '0.76,0,0.24,1');
+CustomEase.create('settle', '0.16,1,0.3,1');
+CustomEase.create('quiet', '0.45,0,0.55,1');
+CustomEase.create('move', '0.65,0,0.35,1');
+
+const mq = (q: string) => window.matchMedia(q);
+const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+
+export const env = {
+  reduced: mq('(prefers-reduced-motion: reduce)').matches,
+  finePointer: mq('(hover: hover) and (pointer: fine) and (min-width: 1024px)').matches,
+  touch: mq('(hover: none)').matches,
+  lowPower: (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4 || !!nav.connection?.saveData,
+  saveData: !!nav.connection?.saveData || /2g/.test(nav.connection?.effectiveType || ''),
+  desktop: () => window.innerWidth >= 1024,
+};
+
+export const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
+export const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export let lenis: Lenis | null = null;
+
+export function startScroll() {
+  if (env.reduced) return;
+  lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true, anchors: false });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis?.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
+export function scrollToTarget(target: string | HTMLElement | number, offset = 0) {
+  const el = typeof target === 'string' ? (target === '#top' ? 0 : $(target)) : target;
+  if (el === null) return;
+  if (lenis) {
+    lenis.scrollTo(el as HTMLElement | number, { offset, duration: 2.2, easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) });
+  } else {
+    const y = typeof el === 'number' ? el : (el as HTMLElement).getBoundingClientRect().top + window.scrollY + offset;
+    window.scrollTo({ top: y, behavior: env.reduced ? 'auto' : 'smooth' });
+  }
+}
+
+export const stopScroll = () => lenis?.stop();
+export const resumeScroll = () => lenis?.start();
+
+export function announce(msg: string) {
+  const a = $('#announcer');
+  if (a) { a.textContent = ''; requestAnimationFrame(() => (a.textContent = msg)); }
+}
+
+/** Focus trap for dialogs. Returns a release function. */
+export function trapFocus(root: HTMLElement, onEscape: () => void) {
+  const prev = document.activeElement as HTMLElement | null;
+  const sel = 'a[href], button:not([disabled]), input:not([type=hidden]), textarea, [tabindex]:not([tabindex="-1"])';
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); onEscape(); return; }
+    if (e.key !== 'Tab') return;
+    const items = $$<HTMLElement>(sel, root).filter((n) => n.offsetParent !== null || n === document.activeElement);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener('keydown', onKey);
+  return () => { document.removeEventListener('keydown', onKey); prev?.focus({ preventScroll: true }); };
+}
+
+export { gsap, ScrollTrigger, SplitText, Flip, Draggable };
