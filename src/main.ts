@@ -1,10 +1,8 @@
 import '@fontsource-variable/anybody/standard.css';
-import '@fontsource-variable/anybody/standard-italic.css';
 import '@fontsource/be-vietnam-pro/latin-300.css';
 import '@fontsource/be-vietnam-pro/latin-400.css';
 import '@fontsource/be-vietnam-pro/latin-500.css';
 import '@fontsource/be-vietnam-pro/latin-600.css';
-import '@fontsource/be-vietnam-pro/latin-400-italic.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -16,7 +14,7 @@ import { initHero } from './fx/hero';
 import { runIntro } from './fx/intro';
 import { splitHeads, standardReveals, photoReveals, counters, scrubWords } from './fx/reveals';
 import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt, initDrawer, initLightbox } from './fx/ui';
-import { initMap, initHabitats, initSpecies, initMarquee, initStack, initDays, initTimeline, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, bakeGrain } from './fx/sections';
+import { initMap, initHabitats, initSpecies, initMarquee, initStack, initDays, initTimeline, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initCardFile, initHandoff } from './fx/sections';
 import { initForms } from './fx/forms';
 
 const root = document.documentElement;
@@ -24,7 +22,6 @@ if (env.reduced) root.classList.add('reduced');
 if (location.search.includes('chips')) root.classList.add('show-chips');
 
 initTheme();
-bakeGrain();
 initMedia();
 startScroll();
 const hero = initHero();
@@ -52,8 +49,10 @@ fontsIn.then(() => {
   initMarquee();
   initStack();
   initDays();
+  initCardFile();
   initTimeline();
   initReef();
+  initHandoff();
   initBoard();
   initLoop();
   initSupport();

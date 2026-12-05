@@ -44,10 +44,9 @@ export function standardReveals(root: ParentNode = document) {
 
 /** Photo slots: clip reveal from below while the inner tint settles; parallax drift after. */
 export function photoReveals() {
-  const groups = [
+  const groups: { sel: string; clip: string; to?: string }[] = [
     { sel: '.villa-img, .tier-big .ph, .place-panel .ph', clip: 'inset(100% 0 0 0)' },
     { sel: '.tl-step .ph', clip: 'inset(0 0 0 100%)' },
-    { sel: '.promise-sign .ph', clip: 'circle(0% at 50% 50%)', to: 'circle(75% at 50% 50%)' },
   ];
   if (!env.reduced) groups.forEach((g) => $$<HTMLElement>(g.sel).forEach((el) => {
     if (el.closest('.place-panel')) return;
@@ -58,7 +57,7 @@ export function photoReveals() {
   $$<HTMLElement>('[data-arch]').forEach((el) => {
     el.insertAdjacentHTML('beforeend', '<span class="sweep" aria-hidden="true"></span>');
     if (env.reduced) return;
-    gsap.fromTo(el, { clipPath: 'inset(100% 0 0 0 round 50% 50% 4px 4px)' }, { clipPath: 'inset(0% 0 0 0 round 0px)', duration: 1.5, ease: 'architect', scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
+    gsap.fromTo(el, { clipPath: 'inset(100% 0 0 0 round 6px)' }, { clipPath: 'inset(0% 0 0 0 round 6px)', duration: 1.5, ease: 'architect', scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
   });
 
   // drift: the tint/photo inside each frame moves against the scroll

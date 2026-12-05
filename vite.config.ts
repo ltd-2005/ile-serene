@@ -44,7 +44,9 @@ function mediaList(): Plugin {
   };
 }
 
+// BASE lets the same build serve from a subfolder, e.g. GitHub Pages at /ile-serene/.
 export default defineConfig({
+  base: process.env.BASE || '/',
   plugins: [partials(), mediaList()],
   build: { target: 'es2020', cssCodeSplit: false, assetsInlineLimit: 0 },
 });

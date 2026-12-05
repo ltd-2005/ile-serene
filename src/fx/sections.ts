@@ -1,4 +1,4 @@
-import { $, $$, env, gsap, ScrollTrigger, Flip, Draggable, clamp, announce } from './env';
+import { $, $$, env, gsap, ScrollTrigger, Flip, Draggable, clamp, lerp, announce, scrollToTarget } from './env';
 import { phFrom, hydrate } from './media';
 
 /* ================= ISLAND MAP ================= */
@@ -132,7 +132,11 @@ export function initSpecies() {
   items.forEach((it) => {
     const b = $('button', it)!;
     b.addEventListener('click', () => open(it));
-    if (env.finePointer) it.addEventListener('mouseenter', () => { if (window.innerWidth >= 900) open(it); });
+    // opens the moment the pointer touches the card, no hover delay
+    it.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || window.innerWidth < 900 || it.classList.contains('is-open')) return;
+      open(it);
+    });
   });
   if (!env.reduced) gsap.from(items, { y: 80, autoAlpha: 0, duration: 1.2, stagger: 0.08, ease: 'settle', scrollTrigger: { trigger: acc, start: 'top 80%', once: true } });
 }
@@ -397,7 +401,7 @@ export function initSupport() {
   const sec = $('#support');
   if (!sec) return;
   if (!env.reduced) {
-    gsap.fromTo('.support-band', { scaleX: 0.9, scaleY: 0.94, borderRadius: '120px' }, { scaleX: 1, scaleY: 1, borderRadius: '28px', ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'top 30%', scrub: true } });
+    gsap.fromTo('.support-band', { scaleX: 0.9, scaleY: 0.94, borderRadius: '14px' }, { scaleX: 1, scaleY: 1, borderRadius: '6px', ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'top 30%', scrub: true } });
   }
   const form = $<HTMLFormElement>('[data-form="pledge"]')!;
   const impact = $('[data-impact]', form)!;
@@ -513,12 +517,98 @@ export function initFooter() {
   gsap.from($$('span', mark), { yPercent: 110, rotate: 8, duration: 1.4, stagger: 0.06, ease: 'settle', scrollTrigger: { trigger: mark, start: 'top 98%', once: false, toggleActions: 'play none none reverse' } });
 }
 
-/* ================= GRAIN: a 160px noise tile baked once ================= */
-export function bakeGrain() {
+
+/* ================= DAYS: card file of the thirteen activities =================
+   Cards stand in a row like an index drawer. The card under the pointer rises out of the file at once and
+   its neighbours lift a little; the hit areas never move, so a raised card cannot slip out from under the pointer. */
+export function initCardFile() {
+  const cf = $('[data-cfile]');
+  if (!cf) return;
+  const slots = $$<HTMLElement>('.cf-slot', cf);
+  const rows = $$<HTMLElement>('.exp', $('[data-exp-list]') || document);
+  const LIFT = [44, 15, 5];
+  let cur = -1;
+  const lift = (n: number) => {
+    if (n === cur) return;
+    cur = n;
+    slots.forEach((s, i) => {
+      const d = Math.abs(i - n);
+      s.style.setProperty('--lift', String(n < 0 ? 0 : LIFT[d] ?? 0));
+      s.classList.toggle('is-up', i === n);
+    });
+  };
+  slots.forEach((s, i) => {
+    const hit = $('.cf-hit', s)!;
+    hit.addEventListener('pointerenter', () => lift(i));
+    hit.addEventListener('click', () => {
+      const row = rows[i];
+      if (!row) return;
+      if (row.classList.contains('is-hidden')) ($('.chip[data-filter="all"]') as HTMLButtonElement | null)?.click();
+      scrollToTarget(row, -window.innerHeight * 0.3);
+      row.classList.remove('is-flash');
+      void row.offsetWidth;
+      row.classList.add('is-flash');
+    });
+  });
+  cf.addEventListener('pointerleave', () => lift(-1));
   if (env.reduced) return;
-  const c = document.createElement('canvas'); c.width = c.height = 160;
-  const x = c.getContext('2d')!; const d = x.createImageData(160, 160);
-  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
-  x.putImageData(d, 0, 0);
-  document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`);
+  cf.classList.add('cf-intro');
+  slots.forEach((s) => s.style.setProperty('--in', '0'));
+  ScrollTrigger.create({
+    trigger: cf, start: 'top 82%', once: true,
+    onEnter: () => {
+      const o = slots.map(() => ({ v: 0 }));
+      o.forEach((x, i) => gsap.to(x, { v: 1, duration: 1.1, delay: 0.05 * i, ease: 'settle', onUpdate: () => slots[i].style.setProperty('--in', String(x.v)), onComplete: () => { if (i === slots.length - 1) cf.classList.remove('cf-intro'); } }));
+    },
+  });
+}
+
+/* ================= HANDOFF: picture grows to full screen, then the dark gallery panel rolls down over it ================= */
+export function initHandoff() {
+  const sec = $('[data-handoff]');
+  if (!sec || env.reduced) return;
+  const stage = $('.ho-stage', sec)!, slot = $('.ho-slot', sec)!, img = $('.ho-img', sec)!, ph = $('.ho-ph', sec)!;
+  const dark = $('.ho-dark', sec)!, inner = $('.ho-dark-in', sec)!, light = $('.ho-light', sec)!;
+  const mm = gsap.matchMedia();
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    sec.classList.add('ho-live');
+    const ease = gsap.parseEase('power2.inOut');
+    const M = 8, GAP = 6;
+    let W = 0, H = 0, ih = 0, S = { x: 0, y: 0, w: 0, h: 0 };
+    const o = { p: 0 };
+    const render = () => {
+      const p = o.p;
+      const a = ease(clamp(p / 0.4, 0, 1));
+      const b = ease(clamp((p - 0.48) / 0.4, 0, 1));
+      const c = clamp((p - 0.9) / 0.1, 0, 1);
+      const m = M * (1 - c), rad = 6 * (1 - c);
+      const fx = m, fy = m, fw = W - 2 * m, fh = H - 2 * m;
+      const x = lerp(S.x, fx, a), w = lerp(S.w, fw, a);
+      let y = lerp(S.y, fy, a), h = lerp(S.h, fh, a);
+      const dh = fh * b;
+      if (b > 0) { y = m + dh + GAP; h = fy + fh - y; }
+      Object.assign(img.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${Math.max(0, h)}px`, borderRadius: `${rad}px`, visibility: h > 1 ? 'visible' : 'hidden' });
+      ph.style.height = b > 0 ? `${fh}px` : '100%';
+      ph.style.transform = `scale(${1.16 - 0.16 * a})`;
+      Object.assign(dark.style, { left: `${m}px`, right: `${m}px`, top: `${m}px`, height: `${dh}px`, borderRadius: `${rad}px`, visibility: dh > 0.5 ? 'visible' : 'hidden' });
+      inner.style.transform = `translate3d(0, ${Math.min(0, dh - ih)}px, 0)`;
+      light.style.opacity = String(1 - a * 0.5);
+    };
+    const measure = () => {
+      const r = stage.getBoundingClientRect(), s = slot.getBoundingClientRect();
+      W = r.width; H = r.height; ih = inner.offsetHeight;
+      S = { x: s.left - r.left, y: s.top - r.top, w: s.width, h: s.height };
+      render();
+    };
+    measure();
+    gsap.to(o, {
+      p: 1, ease: 'none', onUpdate: render,
+      scrollTrigger: { trigger: sec, pin: stage, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 2.4)}`, scrub: 0.7, invalidateOnRefresh: true, onRefresh: measure },
+    });
+    return () => {
+      sec.classList.remove('ho-live');
+      [img, dark, inner, light].forEach((el) => el.removeAttribute('style'));
+      ph.style.height = ''; ph.style.transform = '';
+    };
+  });
 }

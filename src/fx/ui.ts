@@ -169,20 +169,6 @@ export function initButtons() {
       b.style.setProperty('--fy', `${e.clientY - r.top}px`);
     });
   });
-  if (!env.finePointer || env.reduced) return;
-  $$<HTMLElement>('[data-magnetic]').forEach((b) => {
-    const x = gsap.quickTo(b, 'x', { duration: 0.6, ease: 'power3.out' }), y = gsap.quickTo(b, 'y', { duration: 0.6, ease: 'power3.out' });
-    const lx = gsap.quickTo($('.btn-label', b), 'x', { duration: 0.6, ease: 'power3.out' }), ly = gsap.quickTo($('.btn-label', b), 'y', { duration: 0.6, ease: 'power3.out' });
-    b.addEventListener('pointermove', (e) => {
-      const r = b.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      x(dx * 0.28); y(dy * 0.38); lx(dx * 0.12); ly(dy * 0.16);
-    });
-    b.addEventListener('pointerleave', () => {
-      gsap.to(b, { x: 0, y: 0, duration: 1, ease: 'elastic.out(1, 0.4)' });
-      gsap.to($('.btn-label', b), { x: 0, y: 0, duration: 1, ease: 'elastic.out(1, 0.4)' });
-    });
-  });
 }
 
 /* ---------- pointer light on panels; tilt with gloss ---------- */
@@ -195,23 +181,7 @@ export function initGlowAndTilt() {
       el.style.setProperty('--gy', `${e.clientY - r.top}px`);
     });
   });
-  if (env.reduced || !env.finePointer) return;
-  $$<HTMLElement>('[data-tilt]').forEach((el) => {
-    const isPhoto = el.classList.contains('ph');
-    if (!isPhoto) el.insertAdjacentHTML('beforeend', '<span class="gloss" aria-hidden="true"></span>');
-    gsap.set(el, { transformPerspective: 900 });
-    const rx = gsap.quickTo(el, 'rotationX', { duration: 0.8, ease: 'power3.out' });
-    const ry = gsap.quickTo(el, 'rotationY', { duration: 0.8, ease: 'power3.out' });
-    const max = isPhoto ? 4 : 7;
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
-      ry(nx * max * 2); rx(-ny * max * 2);
-      el.style.setProperty('--gx', `${e.clientX - r.left}px`);
-      el.style.setProperty('--gy', `${e.clientY - r.top}px`);
-    });
-    el.addEventListener('pointerleave', () => { rx(0); ry(0); });
-  });
+  // tilt is gone: hover-able cards now lift instead (see the HOVER block in sections.css)
 }
 
 /* ---------- villa drawer ---------- */

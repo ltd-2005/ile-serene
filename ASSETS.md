@@ -1,106 +1,64 @@
 # Photos and films for the Île Sérène site
 
-The page has 94 image and film slots. Until a file exists, each slot shows a tinted block in that photo's colours with a small caption naming the shot.
+The site uses exactly 50 photos and films. Several shots appear in more than one place, so the page needs 50 files in total. Until a file exists, its slots show a tinted block with a caption that starts with the shot number below.
 
-**To add a photo:** save it in `public/media/` with the exact file name below. The page picks it up automatically, with no code change. JPG or WebP, about 2400 px on the long side and under 500 KB each, works well.
+**People:** no portraits and no close-ups of anyone. People may appear only in wide shots of two or three people doing something, small in the frame and turned away from the camera.
 
-**The hero effect needs two files with identical framing:** `hero-dawn.mp4` (the moving sky, sea and far islands) and `hero-ridge.webp` (the hill, house, palms and boulders cut out on a transparent background). The big SÉRÈNE wordmark sits between them, so it looks like it is behind the hill. If you only have one film, send it and I will cut the foreground out for you.
+**Status:** all 50 shots are in `public/media/` (added 5 Dec 2026). Photos are high-quality progressive JPEGs (quality 86, original size, about 280 KB each). The page fetches every photo in the background, nearest first, as soon as the hero is up, so each one is ready before you scroll to it.
 
-| Section | File name | Caption on the page | What it shows | Ratio |
-|---|---|---|---|---|
-| hero | `hero-dawn.mp4` | Hero film | Looping dawn film over the Indian Ocean: sky, sea and the far islands of Praslin and La Digue, 10-20 s, no foreground hill | 16:9 film |
-| hero | `hero-ridge.webp` | Hero foreground | Cut-out of Morne Sérène with Kaz Morne, palms and granite boulders on a transparent sky, same framing as the film | 16:9, transparent sky |
-| promise | `pill-hatchling.jpg` | Pill in the opening text | A hawksbill hatchling on wet sand | 2/1 |
-| promise | `pill-tortoise.jpg` | Pill in the opening text | An Aldabra giant tortoise under a takamaka tree | 2/1 |
-| promise | `pill-people.jpg` | Pill in the opening text | Guests and a researcher measuring a nest | 2/1 |
-| promise | `founder-noella.jpg` | P01 Founder portrait | Portrait of Dr. Noëlla Hoareau on the jetty | 1/1 |
-| island | `place-jetty.jpg` | I01 Jetty at the north landing | The timber jetty and boathouse at the north landing | 4/3 |
-| island | `place-kitchen.jpg` | I02 Kalorife dining room | Long tables inside the old stone copra drier | 4/3 |
-| island | `place-canopy.jpg` | I03 Takamaka House on the slope | A Takamaka House on stilts among large trees | 4/3 |
-| island | `place-peak.jpg` | I04 Morne Sérène at first light | View from the granite summit over cloud and sea | 4/3 |
-| island | `place-ridge.jpg` | I05 Kaz Morne at dusk | Kaz Morne at dusk with lit windows | 4/3 |
-| island | `place-pavilions.jpg` | I06 Pavilion steps into the lagoon | Lagoon Pavilion steps leading into turquoise water | 4/3 |
-| island | `place-nursery.jpg` | I07 Rope nursery at 6 metres | Coral fragments growing on ropes underwater | 4/3 |
-| island | `place-spa.jpg` | I08 Cinnamon House treatment room | Stone treatment room inside the old cinnamon distillery | 4/3 |
-| island | `place-beach.jpg` | I09 Tracks on Anse Torti | Turtle tracks crossing the nesting beach between granite boulders | 4/3 |
-| island | `place-mangrove.jpg` | I10 Mangrove creek by kayak | Kayak in a narrow mangrove channel | 4/3 |
-| island | `place-seagrass.jpg` | I11 Baie Lanmer from above | Seagrass meadow seen from above in clear water | 4/3 |
-| island | `place-station.jpg` | I12 Field station lab | Researchers at work in the field station lab | 4/3 |
-| habitats | `hab-forest.jpg` | H01 Takamaka forest canopy | Takamaka and native palms with light through the canopy | 4/5 |
-| habitats | `hab-reef.jpg` | H02 Outer reef edge | Table and branching corals on the outer reef | 4/5 |
-| habitats | `hab-seagrass.jpg` | H03 Seagrass in Baie Lanmer | Seagrass blades in shallow turquoise water | 4/5 |
-| habitats | `hab-mangrove.jpg` | H04 Mangrove roots at high tide | Mangrove roots reflected in still water | 4/5 |
-| habitats | `hab-beach.jpg` | H05 Anse Torti at midday | Pale sand beach between rounded granite boulders | 4/5 |
-| habitats | `hab-glacis.jpg` | H06 Granite glacis under cloud | Bare pink granite slope streaked by rain with cloud above | 4/5 |
-| species | `sp-hawksbill.jpg` | S01 Hawksbill nesting at noon | Hawksbill turtle nesting in daylight on pale sand |  |
-| species | `sp-green-turtle.jpg` | S02 Green turtle in Baie Lanmer | Green turtle grazing on seagrass |  |
-| species | `sp-tortoise.jpg` | S03 Tortoise in the shade | Aldabra giant tortoise resting in the shade of a takamaka tree |  |
-| species | `sp-magpie-robin.jpg` | S04 Magpie-robin on a low branch | Black and white Seychelles magpie-robin on a branch |  |
-| species | `sp-coco-de-mer.jpg` | S05 Coco de mer grove | Young coco de mer palm with huge fan leaves |  |
-| species | `sp-fruit-bat.jpg` | S06 Fruit bat at dusk | Seychelles fruit bat hanging in a tree at dusk |  |
-| stay | `villa-takamaka.jpg` | V01 Takamaka House deck at dusk | Takamaka House deck among large trees at dusk | 4/3 |
-| stay | `villa-pavilion.jpg` | V02 Lagoon Pavilion terrace | Lagoon Pavilion terrace with plunge pool and turquoise lagoon beyond | 4/3 |
-| stay | `villa-kaz-morne.jpg` | V03 Kaz Morne above the cloud | Kaz Morne veranda above the morning cloud | 4/3 |
-| stay | `villa-cabin.jpg` | V04 Field Cabin porch | Simple timber field cabin with a hammock | 4/3 |
-| stay | `villa-takamaka-2.jpg` | V01b Bedroom open to the forest | Takamaka House bedroom open to the forest | 3/2 |
-| stay | `villa-takamaka-3.jpg` | V01c Outdoor bath | Outdoor granite bath under takamaka trees | 3/4 |
-| stay | `villa-takamaka-4.jpg` | V01d Boardwalk at night | Boardwalk to the Takamaka Houses at night | 3/4 |
-| stay | `villa-pavilion-2.jpg` | V02b Living room on the lagoon | Living room of the Lagoon Pavilion facing the water | 3/2 |
-| stay | `villa-pavilion-3.jpg` | V02c Steps into the lagoon | Granite steps going down into turquoise water | 3/4 |
-| stay | `villa-pavilion-4.jpg` | V02d Second bedroom | Second bedroom with twin beds | 3/4 |
-| stay | `villa-kaz-morne-2.jpg` | V03b Veranda above the cloud | Kaz Morne veranda above a sea of cloud | 3/2 |
-| stay | `villa-kaz-morne-3.jpg` | V03c Long table | Long dining table in Kaz Morne | 3/4 |
-| stay | `villa-kaz-morne-4.jpg` | V03d Main bedroom | Main bedroom with a view to the east reef | 3/4 |
-| stay | `villa-cabin-2.jpg` | V04b Cabin desk | Field Cabin interior with desk and bunk | 3/2 |
-| stay | `villa-cabin-3.jpg` | V04c Porch hammock | Hammock on the cabin porch | 3/4 |
-| stay | `villa-cabin-4.jpg` | V04d Path to the station | Path from the cabins to the field station | 3/4 |
-| days | `exp-nest-watch.jpg` | E01 Hawksbill laying in daylight | Hawksbill laying in daylight | 4/5 |
-| days | `exp-reef-rope.jpg` | E02 Tying coral to a nursery rope | Tying coral to a nursery rope | 4/5 |
-| days | `exp-seagrass-snorkel.jpg` | E03 Snorkeller above a grazing green turtle | Snorkeller above a grazing green turtle | 4/5 |
-| days | `exp-snorkel.jpg` | E04 Drift along the outer reef | Drift along the outer reef | 4/5 |
-| days | `exp-morne-walk.jpg` | E05 Granite summit at sunrise | Granite summit at sunrise | 4/5 |
-| days | `exp-tortoise.jpg` | E06 Weighing a giant tortoise | Weighing a giant tortoise | 4/5 |
-| days | `exp-magpie-robin.jpg` | E07 Reading colour rings through binoculars | Reading colour rings through binoculars | 4/5 |
-| days | `exp-lab.jpg` | E08 Microscope at lab hour | Microscope at lab hour | 4/5 |
-| days | `exp-census.jpg` | E09 Quadrat in the seagrass | Quadrat in the seagrass | 4/5 |
-| days | `exp-rangers.jpg` | E10 Young rangers on the beach | Young rangers on the beach | 4/5 |
-| days | `exp-spa.jpg` | E11 Cinnamon leaf and coconut oil | Cinnamon leaf and coconut oil | 4/5 |
-| days | `exp-chef-table.jpg` | E12 Chef's table by lamplight | Chef's table by lamplight | 4/5 |
-| days | `exp-sail.jpg` | E13 Schooner at golden hour | Schooner at golden hour | 4/5 |
-| learn | `day-0600.jpg` | L01 Beach patrol at sunrise | Researcher kneeling by fresh turtle tracks at sunrise | 3/2 |
-| learn | `day-0740.jpg` | L02 Breakfast at the long table | Breakfast at a long wooden table with researchers | 3/2 |
-| learn | `day-0900.jpg` | L03 Quadrats at low tide | Guests wading with quadrats in the seagrass | 3/2 |
-| learn | `day-1230.jpg` | L04 Samples in the wet lab | Hands sorting water samples in the wet lab | 3/2 |
-| learn | `day-1500.jpg` | L05 Tortoise weigh-in | Giant tortoise on a platform scale with the keeper | 3/2 |
-| learn | `day-1730.jpg` | L06 Bats leaving the roost | Fruit bats flying over a granite summit at dusk | 3/2 |
-| learn | `day-2030.jpg` | L07 Parrotfish asleep in its cocoon | Parrotfish asleep in a mucus cocoon under torchlight | 3/2 |
-| reef | `reef-2011.jpg` | R01 East reef rubble, 2011 | Dead coral rubble on the east reef in 2011 | 16/9 |
-| reef | `reef-2017.jpg` | R02 First rope nurseries, 2017 | Rope nurseries with young coral in 2017 | 16/9 |
-| reef | `reef-2026.jpg` | R03 The same reef, 2026 | Dense living coral with schools of fish in 2026 | 16/9 |
-| rest | `rest-kalorife.jpg` | T01 Octopus curry, island cinnamon | Octopus curry in a clay bowl with rice | 3/4 |
-| rest | `rest-cinnamon-house.jpg` | T02 Inside the Cinnamon House | Stone treatment room lit by a high window | 3/4 |
-| gallery | `gallery-g01.jpg` | G01 Cloud lifting off Morne Sérène | A cloud lifting off a granite summit | 3/4 |
-| gallery | `gallery-g02.jpg` | G02 Hatchlings running to the sea | Hawksbill hatchlings crossing pale sand toward the sea | 4/3 |
-| gallery | `gallery-g03.jpg` | G03 Parrotfish on a nursery rope | A parrotfish grazing young coral on a nursery rope | 1/1 |
-| gallery | `gallery-g04.jpg` | G04 Long table at Kalorife | Guests at a long dinner table under lanterns | 3/2 |
-| gallery | `gallery-g05.jpg` | G05 Fruit bat at dusk | A fruit bat flying past palm fronds at dusk | 4/5 |
-| gallery | `gallery-g06.jpg` | G06 Kayaks on Baie Lanmer | Two kayaks on turquoise water at sunrise | 3/2 |
-| gallery | `gallery-g07.jpg` | G07 Field notebook pages | An open field notebook with sketches of shells | 4/5 |
-| gallery | `gallery-g08.jpg` | G08 Gran Pyer in the shade | A giant tortoise under a takamaka tree | 1/1 |
-| gallery | `gallery-g09.jpg` | G09 Kaz Morne pool | A long pool on the ridge facing the sea | 16/9 |
-| gallery | `gallery-g10.jpg` | G10 Monsoon rain over the reef | Rain sweeping over the lagoon in the north-west monsoon | 3/4 |
-| gallery | `gallery-g11.jpg` | G11 Coco de mer seedling | A coco de mer seedling with one folded leaf | 4/3 |
-| gallery | `gallery-g12.jpg` | G12 Night sky over the jetty | Stars over the jetty and a moored boat | 3/2 |
-| gallery | `gallery-g13.jpg` | G13 Granite at Anse Torti | Rounded pink granite boulders at the edge of the beach | 4/5 |
-| gallery | `gallery-g14.jpg` | G14 Blacktip in the shallows | A small blacktip shark in ankle-deep water | 1/1 |
-| gallery | `gallery-g15.jpg` | G15 The Sérène II at golden hour | A wooden schooner at sunset off the island | 3/2 |
-| gallery | `gallery-g16.jpg` | G16 Reef survey diver | A diver with a survey slate over corals | 4/5 |
-| voices | `voice-1.jpg` | Quote portrait | Portrait of the person quoted | 1/1 |
-| voices | `voice-2.jpg` | Quote portrait | Portrait of the person quoted | 1/1 |
-| voices | `voice-3.jpg` | Quote portrait | Portrait of the person quoted | 1/1 |
-| voices | `voice-4.jpg` | Quote portrait | Portrait of the person quoted | 1/1 |
-| voices | `voice-5.jpg` | Quote portrait | Portrait of the person quoted | 1/1 |
-| voices | `voice-6.jpg` | Quote portrait | Portrait of the person quoted | 1/1 |
-| support | `support-patrons.jpg` | D01 Patrons at the nursery | Patrons snorkelling over the nursery ropes with the reef team | 16/10 |
+**To replace a shot:** save the new file in `public/media/` under the same name. The page picks it up with no code change.
 
-`og-image.jpg` (1200 x 630) is used when the page is shared on social media.
+**Shot 1** has three files: the film `01-hero-dawn.mp4` (sound removed, plays once and holds on the risen sun), `01-hero-dawn-poster.jpg` (the film's first frame, shown while it loads) and `01-hero-dawn.jpg` (the separate dawn still, shown instead of the film with reduced motion or data saver on). **Shot 2** arrived with the transparency checkerboard baked into the pixels, so the sky was keyed out to make `02-hero-ridge.webp`.
+
+| # | File name | Caption on the page | What to shoot | Shape | Used in |
+|---|---|---|---|---|---|
+| 1- | `01-hero-dawn.mp4` | Hero film | Looping 10-20 s film at dawn from a high point on the island: sky, calm sea and the far islands of Praslin and La Digue. Locked-off camera, no foreground hill, no people. | 16:9 film | Hero |
+| 2- | `02-hero-ridge.webp` | Hero foreground | The ridge of Morne Sérène with Kaz Morne, palms and granite boulders, cut out on a transparent sky. Same camera position and framing as shot 1. | 16:9, transparent sky | Hero |
+| 3- | `03-hatchlings.jpg` | Hatchlings running to the sea | Hawksbill hatchlings crossing pale wet sand toward small waves. Low angle at sand level, soft morning light. | 3:2 | Opening, Gallery |
+| 4- | `04-tortoise.jpg` | Tortoise under a takamaka | An Aldabra giant tortoise resting in dappled shade under a takamaka tree on the old plantation lawn. | 3:2 | Opening, Species, Gallery |
+| 5- | `05-nest-team.jpg` | Measuring a nest at sunrise | Wide shot of a researcher and two guests kneeling by a roped turtle nest at sunrise, with tape and a clipboard. Seen from behind and to the side, faces not visible, beach and granite filling most of the frame. | 3:2 | Opening, Field team |
+| 6- | `06-jetty.jpg` | Jetty and boathouse | The timber jetty and boathouse at the north landing, the helipad just above, turquoise water. No people. | 4:3 | Island map |
+| 7- | `07-kalorife.jpg` | Kalorife at dusk | Long wooden tables inside the old stone copra drier at dusk, lanterns lit. Two or three guests sit at the far end, small in the frame and seen from across the room. | 3:2 | Island map, Days (list and card file), Field team, Gallery |
+| 8- | `08-takamaka-house.jpg` | Takamaka House on the slope | A Takamaka House on hardwood stilts among large takamaka trees at dusk, deck lights on. No people. | 4:3 | Island map, Stay |
+| 9- | `09-morne-summit.jpg` | Cloud lifting off Morne Sérène | The bare granite summit of Morne Sérène above the forest, morning cloud lifting off it, sea and far islands beyond. No people. | 3:2 | Island map, Days (list and card file), Gallery opener, Gallery |
+| 10- | `10-kaz-morne.jpg` | Kaz Morne at dusk | Kaz Morne, the old plantation house with a steep tin roof and wraparound veranda, on the ridge at dusk with windows lit and palms around it. Also used as the social sharing image. | 3:2 | Island map, Stay, Social sharing image |
+| 11- | `11-pavilion-steps.jpg` | Steps into the lagoon | Granite steps going down from a Lagoon Pavilion deck into clear turquoise water, coral visible further out. | 4:3 | Island map, Stay |
+| 12- | `12-nursery.jpg` | Coral nursery ropes | Underwater: rows of nursery ropes at 6 m with young coral fragments growing on them, a parrotfish grazing nearby, light from above. | 3:2 | Island map, Days (list and card file), Reef, Support |
+| 13- | `13-cinnamon-house.jpg` | Inside the Cinnamon House | Stone treatment room in the old cinnamon distillery, lit by one high window, with bowls of cinnamon leaf, coconut oil and sea salt. No people. | 3:4 | Island map, Days (list and card file), Eat and rest |
+| 14- | `14-anse-torti.jpg` | Anse Torti | Anse Torti: pale sand between rounded pink granite boulders, fresh turtle tracks across it, midday light. No people. | 4:3 | Island map, Habitats, Gallery |
+| 15- | `15-mangrove.jpg` | Mangrove creek at high tide | A narrow mangrove channel at high tide, roots reflected in still water, the bow of a kayak in the foreground. | 4:3 | Island map, Habitats |
+| 16- | `16-baie-lanmer.jpg` | Baie Lanmer from above | Drone view straight down over the seagrass meadow in Baie Lanmer, dark green patches in shallow turquoise water, a turtle visible if possible. | 4:3 | Island map, Habitats |
+| 17- | `17-field-lab.jpg` | Field station lab | The field station wet lab: a bench with a microscope and sample jars, two researchers working, seen from behind and the side. Faces not visible. | 3:2 | Island map, Stay, Days (list and card file), Field team |
+| 18- | `18-takamaka-forest.jpg` | Takamaka forest | Inside the takamaka forest: tall trunks, native palms and light coming through the canopy. Vertical. | 4:5 | Habitats |
+| 19- | `19-outer-reef.jpg` | Outer reef edge | Underwater at the reef edge: table and branching corals, a hawksbill feeding on a sponge. | 4:5 | Habitats, Days (list and card file) |
+| 20- | `20-glacis.jpg` | Granite glacis under cloud | A bare pink granite slope streaked dark by rain, low cloud above, a white-tailed tropicbird in flight. Vertical. | 4:5 | Habitats |
+| 21- | `21-hawksbill-nesting.jpg` | Hawksbill nesting by day | A hawksbill digging its nest in full daylight at the top of the beach, sand flying, shot from a respectful distance with a long lens. | 3:2 | Species, Days (list and card file) |
+| 22- | `22-green-turtle.jpg` | Green turtle grazing | Underwater: a green turtle grazing on the seagrass in Baie Lanmer, sunlight on the blades. | 3:2 | Species, Days (list and card file) |
+| 23- | `23-magpie-robin.jpg` | Magpie-robin | A Seychelles magpie-robin, black with a white wing patch, on a low branch in the forest, colour rings on its legs. | 3:2 | Species, Days (list and card file) |
+| 24- | `24-coco-de-mer.jpg` | Coco de mer grove | Young coco de mer palms with huge pleated fan leaves in the grove below the lookout. | 3:2 | Species, Gallery |
+| 25- | `25-fruit-bats.jpg` | Fruit bats at dusk | Seychelles fruit bats flying out over the granite summit at dusk, sky still orange at the horizon. | 3:2 | Species, Field team, Gallery |
+| 26- | `26-takamaka-bedroom.jpg` | Takamaka House bedroom | Takamaka House bedroom with louvred walls folded open to the forest, king bed with white cotton. No people. | 3:2 | Stay |
+| 27- | `27-takamaka-bath.jpg` | Outdoor bath | The outdoor granite bath and rain shower under takamaka branches, late afternoon light. No people. | 3:4 | Stay |
+| 28- | `28-boardwalk.jpg` | Boardwalk at night | The raised timber boardwalk to the Takamaka Houses at night, low warm lights along the rail. | 3:4 | Stay |
+| 29- | `29-pavilion-terrace.jpg` | Lagoon Pavilion terrace | Lagoon Pavilion terrace with the plunge pool in front and the turquoise lagoon and reef line beyond. No people. | 4:3 | Stay |
+| 30- | `30-pavilion-living.jpg` | Pavilion living room | Living room of a Lagoon Pavilion, doors open to the deck and the water. No people. | 3:2 | Stay |
+| 31- | `31-kayaks.jpg` | Kayaks on Baie Lanmer | Two kayakers crossing Baie Lanmer at sunrise, seen from behind and far away, calm water, the island behind them. | 3:2 | Gallery |
+| 32- | `32-kaz-veranda.jpg` | Veranda above the cloud | The Kaz Morne veranda early in the morning, cloud filling the valley below, two chairs and a coffee pot. No people. | 4:3 | Stay |
+| 33- | `33-kaz-table.jpg` | Long table at Kaz Morne | The long dining table inside Kaz Morne set for dinner, timber walls and old shutters. No people. | 3:4 | Stay |
+| 34- | `34-kaz-bedroom.jpg` | Kaz Morne main bedroom | The main bedroom of Kaz Morne, window open to the view of the east reef. No people. | 3:4 | Stay |
+| 35- | `35-kaz-pool.jpg` | Kaz Morne pool | The 20 m pool cut into the granite at Kaz Morne, facing the sea, still water. No people. | 16:9 | Gallery |
+| 36- | `36-cabin-porch.jpg` | Field Cabin porch | A simple timber Field Cabin with a hammock on the porch and the forest behind. No people. | 4:3 | Stay |
+| 37- | `37-cabin-desk.jpg` | Field Cabin desk | Inside a Field Cabin: desk under the window, a work lamp, field guides and a bunk. No people. | 3:2 | Stay |
+| 38- | `38-survey-divers.jpg` | Reef survey divers | Two divers seen from above as they swim a survey line over coral with slates. Bodies small in the frame, faces hidden by masks and angle. | 4:5 | Gallery |
+| 39- | `39-quadrats.jpg` | Seagrass survey at low tide | Wide shot of two or three guests wading across the seagrass at low tide with white quadrat frames and slates, seen from behind. | 3:2 | Days (list and card file), Field team |
+| 40- | `40-tortoise-weigh.jpg` | Tortoise weigh-in | Wide shot of the keeper and a guest coaxing a giant tortoise onto a low platform scale at La Plaine. People turned away from the camera, the tortoise is the subject. | 3:2 | Days (list and card file), Field team |
+| 41- | `41-parrotfish-cocoon.jpg` | Parrotfish asleep | Night, underwater: a parrotfish asleep inside its mucus cocoon in a coral crevice, lit by one torch. | 3:2 | Field team |
+| 42- | `42-reef-2011.jpg` | East reef rubble, 2011 | Underwater, wide: grey dead coral rubble on the east reef, few fish. Archive look. | 16:9 | Reef |
+| 43- | `43-reef-2026.jpg` | The same reef, 2026 | Underwater, wide, from the same spot as shot 42: dense living coral with schools of fish. | 16:9 | Reef, Gallery |
+| 44- | `44-kari-zourit.jpg` | Octopus curry | Overhead: kari zourit, octopus in coconut curry, in a clay bowl with rice and a cinnamon leaf, on a dark wooden table. | 3:4 | Eat and rest |
+| 45- | `45-young-rangers.jpg` | Young rangers at a rock pool | Two children and a guide crouched over a rock pool with a net and a field notebook, seen from behind. No faces. | 4:5 | Days (list and card file) |
+| 46- | `46-schooner.jpg` | Schooner at golden hour | The 15 m wooden schooner Sérène II under sail at golden hour, the hills of Praslin behind. Any people on deck are tiny silhouettes. | 3:2 | Days (list and card file), Gallery |
+| 47- | `47-notebook.jpg` | Field notebook | An open field notebook with pencil sketches of shells and a few real shells on the page, on a weathered table. | 4:5 | Gallery |
+| 48- | `48-monsoon-rain.jpg` | Monsoon rain over the reef | A wall of rain sweeping across the lagoon in the north-west monsoon, light breaking through behind it. | 3:4 | Gallery |
+| 49- | `49-night-sky.jpg` | Night sky over the jetty | The Milky Way over the jetty with one moored boat and a single light. | 3:2 | Gallery |
+| 50- | `50-blacktip.jpg` | Blacktip in the shallows | A young blacktip reef shark in ankle-deep water over white sand, seen from above. | 1:1 | Gallery |

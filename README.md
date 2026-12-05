@@ -1,3 +1,5 @@
+**Live site: https://ltd-2005.github.io/ile-serene/**
+
 # Île Sérène website
 
 The website for Île Sérène, a fictional protected granite island and nature sanctuary in the Seychelles, with fourteen villas, a field station and a reef restoration programme. Every name, figure, price and contact detail on the page is invented and should be checked before launch.
@@ -15,7 +17,7 @@ npm run build    # outputs dist/
 ## Where things live
 
 - `index.html` page shell; sections are pulled in from `src/partials/*.html` at build time
-- `src/styles/tokens.css` colours, type, spacing, easing (light "granite" and dark "night lagoon" themes)
+- `src/styles/tokens.css` colours, type, spacing, easing (bright "morning" and dark "night ocean" themes, plus per-section tones set with `data-tone`)
 - `src/fx/` motion and behaviour, one file per area (`hero.ts` holds the cloud effect in the hero)
 - `public/media/` photos and films; see `ASSETS.md` for every file name
 
@@ -29,7 +31,9 @@ The enquiry, pledge and newsletter forms post to Netlify Forms (hidden honeypot 
 
 ## Deploy
 
-Netlify reads `netlify.toml` (build `npm run build`, publish `dist`). Any static host works with `dist/`.
+The live site is on GitHub Pages. `.github/workflows/pages.yml` builds the site with `BASE=/ile-serene/` and publishes `dist/` on every push to `main`; it can also be run by hand from the Actions tab. In the repository settings, Pages must have its source set to **GitHub Actions**.
+
+GitHub Pages only serves files, so the forms cannot submit there: they show their error message with the email address instead. Netlify reads `netlify.toml` (build `npm run build`, publish `dist`) and handles the forms. Any static host works with `dist/`.
 
 ## Accessibility and motion
 
