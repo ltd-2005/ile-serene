@@ -471,7 +471,7 @@ export function initDays() {
   const rows = $$<HTMLElement>('.exp', list);
   const slots = $$<HTMLElement>('.slat', cf);
   const hits = slots.map((s) => $<HTMLButtonElement>('.slat-hit', s)!);
-  const chips = $$<HTMLButtonElement>('.chip');
+  const chips = $$<HTMLButtonElement>('[data-chips] .chip');
   const dp = $('[data-dp]')!;
   const f = (k: string) => $('[data-dp-' + k + ']', dp)!;
   const wide = () => window.innerWidth >= 1024;
@@ -559,9 +559,9 @@ export function initDays() {
   tabs();
   window.addEventListener('resize', tabs);
 
-  /* ---- filters: gooey chips. A picked chip turns solid and melts into the count pill; the cards close up ---- */
+  /* ---- filters: chips stay where they are; a picked chip fills in light, the count rolls, the cards close up ---- */
   const restack = () => sync();
-  const box = $('[data-chips]')!, goo = $('.gc-goo', box)!, pill = $('[data-gc-pill]', box)!, rest = $('[data-gc-rest]', box)!;
+  const box = $('[data-chips]')!;
   const clear = $<HTMLButtonElement>('[data-gc-clear]', box)!, num = $('[data-gc-num]', box)!;
   const picked = new Set<string>();
   let shownN = rows.length;
@@ -584,48 +584,23 @@ export function initDays() {
     sync();
     const n = rows.filter((r) => !r.classList.contains('is-hidden')).length;
     roll(n);
+    clear.hidden = picked.size === 0;
     announce(n + ' activities shown');
     if (state) Flip.from(state, { duration: 0.7, ease: 'settle', absolute: true, stagger: 0.025, onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'settle' }), onLeave: (els) => gsap.to(els, { autoAlpha: 0, duration: 0.3 }) });
     queueRefresh(600);
-  };
-  const order = (c: HTMLElement) => +(c.dataset.order || 0);
-  const place = (c: HTMLElement, into: HTMLElement) => {
-    const after = $$<HTMLElement>('.chip', into).find((x) => order(x) > order(c));
-    into.insertBefore(c, after || null);
-  };
-  const chipsNow = () => [pill, ...$$<HTMLElement>('.chip', box), clear];
-  const travel = (change: () => void) => {
-    const state = env.reduced ? null : Flip.getState(chipsNow());
-    change();
-    if (!state) return;
-    goo.classList.add('is-gooing');
-    Flip.from(state, {
-      duration: 0.62, ease: 'settle', nested: true, scale: false,
-      onEnter: (e) => gsap.fromTo(e, { autoAlpha: 0, x: 10 }, { autoAlpha: 1, x: 0, duration: 0.4 }),
-      onComplete: () => goo.classList.remove('is-gooing'),
-    });
   };
   chips.forEach((c) => c.addEventListener('click', () => {
     const k = c.dataset.filter!;
     const on = !picked.has(k);
     if (on) picked.add(k); else picked.delete(k);
     c.setAttribute('aria-pressed', String(on));
-    const go = () => travel(() => { place(c, on ? pill : rest); clear.hidden = picked.size === 0; });
-    if (on) {
-      // the chip goes solid first, then travels into the pill: the same beat as the reference
-      c.classList.add('is-solid');
-      if (env.reduced) go(); else gsap.delayedCall(0.14, go);
-    } else { c.classList.remove('is-solid'); go(); }
     apply();
   }));
   clear.addEventListener('click', () => {
     picked.clear();
-    travel(() => {
-      $$<HTMLButtonElement>('.chip', pill).forEach((c) => { c.setAttribute('aria-pressed', 'false'); c.classList.remove('is-solid'); place(c, rest); });
-      clear.hidden = true;
-    });
+    chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
     apply();
-    $<HTMLButtonElement>('.chip', rest)?.focus();
+    chips[0]?.focus();
   });
   restack();
 
@@ -643,7 +618,7 @@ export function initDays() {
       },
     });
   }
-  gsap.from([pill, ...$$('.chip', rest), dp], { y: 28, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: dp.parentElement!, start: 'top 70%', once: true } });
+  gsap.from([$('.gc-count', box)!, ...chips, dp], { y: 28, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: dp.parentElement!, start: 'top 70%', once: true } });
   if (!wide()) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
 
@@ -668,6 +643,8 @@ export function initTimeline() {
 
   const setTime = (t: number) => {
     fill.style.strokeDashoffset = String(1 - (t - T0) / SPAN);
+    // at 06:00 the empty arc would still paint its round cap as a dot, so it stays hidden until it has length
+    fill.style.opacity = t - T0 < 0.02 ? '0' : '1';
     ptr.setAttribute('transform', 'rotate(' + ang(t).toFixed(2) + ' 300 300)');
     let h = Math.floor(t), m = Math.round(((t - h) * 60) / 5) * 5;
     if (m === 60) { h += 1; m = 0; }
@@ -730,16 +707,7 @@ export function initTimeline() {
       scrollToTarget(st.start + ((k + 0.02 + PAD) / (n - 1 + PAD * 2)) * (st.end - st.start));
     };
     marks.forEach((b) => b.addEventListener('click', onClick));
-    // entrance: the ring draws, ticks and markers appear, the first picture wipes in
-    const tl = gsap.timeline({ scrollTrigger: { trigger: pin, start: 'top 65%', once: true } });
-    tl.fromTo('.dial-track', { strokeDashoffset: 1, strokeDasharray: 1 }, { strokeDashoffset: 0, duration: 1.4, ease: 'architect' })
-      .from('.dial-ticks line', { autoAlpha: 0, duration: 0.4, stagger: 0.02, ease: 'quiet' }, 0.2)
-      .from('.dial-labels text', { autoAlpha: 0, duration: 0.5, stagger: 0.05 }, 0.5)
-      .from(marks, { scale: 0, duration: 0.6, stagger: 0.07, ease: 'back.out(2)' }, 0.6)
-      .fromTo(photos[0], { '--w': 0 }, { '--w': 1, duration: 1.1, ease: 'move', onStart: () => photos[0].classList.add('wipe'), onComplete: () => photos[0].classList.remove('wipe') }, 0.4)
-      .from('.dial-clock', { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, 0.7)
-      .from(text(steps[0]), { yPercent: 60, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }, 0.6)
-      .from('.dial-next', { autoAlpha: 0, duration: 0.6 }, 1.1);
+    // no entrance: the dial is fully set at 06:00 before it scrolls into view, so nothing jumps on arrival
     return () => {
       pin.classList.remove('is-dial');
       marks.forEach((b) => b.removeEventListener('click', onClick));
