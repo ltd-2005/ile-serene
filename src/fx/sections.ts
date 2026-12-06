@@ -473,7 +473,18 @@ export function initDays() {
   let hover = -1;
   const visible = () => slots.filter((s) => !s.classList.contains('is-out'));
   const openIdx = () => (hover >= 0 ? hover : pinned >= 0 ? pinned : slots.indexOf(visible()[0]));
+  // the open slat's text is laid out at the width the slat will reach once open, so titles wrap
+  // cleanly instead of being cut off at the slat's edge
+  const rowEl = $('.slat-row', cf)!;
+  const measure = () => {
+    if (!wide()) { rowEl.style.removeProperty('--ow'); return; }
+    const n = slots.filter((s) => !s.classList.contains('is-out')).length || 1;
+    const avail = rowEl.clientWidth - (n - 1) * 6;
+    rowEl.style.setProperty('--ow', `${Math.floor((avail * 6.2) / (6.2 + n - 1))}px`);
+  };
+  new ResizeObserver(measure).observe(rowEl);
   const sync = () => {
+    measure();
     const o = openIdx();
     slots.forEach((s, i) => s.classList.toggle('is-open', i === o));
     if (o >= 0) fill(o);

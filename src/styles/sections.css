@@ -299,7 +299,8 @@ main { position: relative; z-index: 2; }
    Cards deal in from the right. Filters sink the cards that do not match and close the gaps.
    The full list stays for screen readers and becomes the visible layout below 1024px. */
 .days { padding: var(--sec) 0; }
-.days-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 3vw, 56px); align-items: stretch; }
+/* text column is 3/12 (was 5/12) so the photo slats get most of the width */
+.days-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: clamp(24px, 3vw, 56px); align-items: stretch; }
 .days-side { display: flex; flex-direction: column; gap: 28px; min-width: 0; padding-top: 8px; }
 .days-head { display: grid; gap: 24px; }
 .days-head .h2 { font-size: var(--fs-h2-side); }
@@ -362,11 +363,11 @@ main { position: relative; z-index: 2; }
 .slat-card::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(16 19 11 / 0.82), rgb(16 19 11 / 0.18) 46%, rgb(16 19 11 / 0) 70%); }
 .slat-v { position: absolute; left: 50%; bottom: 18px; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); white-space: nowrap; font-family: var(--f-display); font-size: clamp(17px, 1.3vw, 21px); letter-spacing: -0.01em; opacity: calc(1 - var(--open)); transition: opacity 0.3s var(--e-quiet); }
 .slat.is-open .slat-v { transition-delay: 0s; }
-.slat-open { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 24px 24px; display: grid; gap: 8px; min-width: 300px; opacity: var(--open); transform: translateY(calc((1 - var(--open)) * 18px)); transition: opacity 0.35s var(--e-quiet), transform 0.7s var(--e-settle); }
+.slat-open { position: absolute; left: 0; bottom: 0; width: var(--ow, 100%); padding: 24px; display: grid; gap: 8px; opacity: var(--open); transform: translateY(calc((1 - var(--open)) * 18px)); transition: opacity 0.35s var(--e-quiet), transform 0.7s var(--e-settle); }
 .slat.is-open .slat-open { transition-delay: 0.22s, 0.18s; }
 .slat-k { display: flex; gap: 8px; }
 .slat-k span { font-size: 13px; font-weight: 500; letter-spacing: 0.01em; text-transform: none; padding: 5px 10px 4px; border-radius: var(--r-pill); background: rgb(246 243 234 / 0.16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.slat-t { font-family: var(--f-display); font-size: clamp(26px, 2.3vw, 38px); line-height: 1; letter-spacing: -0.025em; }
+.slat-t { font-family: var(--f-display); font-size: clamp(26px, 2.3vw, 38px); line-height: 1.04; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: break-word; }
 .slat-w { font-size: 14px; color: rgb(246 243 234 / 0.8); font-variant-numeric: tabular-nums; }
 .slat.is-pinned .slat-card { box-shadow: inset 0 0 0 2px #f6f3ea; }
 @media (max-width: 1023px) {
@@ -378,7 +379,7 @@ main { position: relative; z-index: 2; }
   .slat-row::-webkit-scrollbar { display: none; }
   .slat, .slat.is-open { --open: 1; flex: 0 0 min(74vw, 340px); height: clamp(340px, 96vw, 460px); scroll-snap-align: start; }
   .slat.is-out { display: none; }
-  .slat-open { min-width: 0; padding: 20px; }
+  .slat-open { width: 100%; padding: 20px; }
 }
 .reduced .slat, .reduced .slat * { transition: none !important; }
 
