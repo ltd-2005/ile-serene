@@ -1,6 +1,6 @@
-# Photos and films for the Île Sérène site
+# Photos for the Île Sérène site
 
-The site uses exactly 50 photos and films. Several shots appear in more than one place, so the page needs 50 files in total. Until a file exists, its slots show a tinted block with a caption that starts with the shot number below.
+The site uses exactly 50 photos, and no video. Several shots appear in more than one place, so the page needs 50 files in total. Until a file exists, its slots show a tinted block with a caption that starts with the shot number below.
 
 **People:** no portraits and no close-ups of anyone. People may appear only in wide shots of two or three people doing something, small in the frame and turned away from the camera.
 
@@ -8,16 +8,16 @@ The site uses exactly 50 photos and films. Several shots appear in more than one
 
 **To replace a shot:** save the new file in `public/media/` under the same name. The page picks it up with no code change.
 
-**Shot 1** has three files: the film `01-hero-dawn.mp4` (sound removed, plays once and holds on the risen sun), `01-hero-dawn-poster.jpg` (the film's first frame, shown while it loads) and `01-hero-dawn.jpg` (the separate dawn still, shown instead of the film with reduced motion or data saver on). **Shot 2** arrived with the transparency checkerboard baked into the pixels, so the sky was keyed out to make `02-hero-ridge.webp`.
+**Shot 1** is the dawn still `01-hero-dawn.jpg` (Đạt's original slot-1 photo, cropped to 1224x688 past the generator's sparkle). The hero film and its poster were removed on 6 Dec 2026; the hero is now a photo. **Shot 6** also has two hero cuts, `06-jetty-hero-800.webp` and `06-jetty-hero-1200.webp` (top 1200x744 of the original, sparkle cropped off, WebP), preloaded as the page's first image. **Shot 2** arrived with the transparency checkerboard baked into the pixels, so the sky was keyed out to make `02-hero-ridge.webp`.
 
 | # | File name | Caption on the page | What to shoot | Shape | Used in |
 |---|---|---|---|---|---|
-| 1- | `01-hero-dawn.mp4` | Hero film | Đạt's film: a slow drone drift over Anse Torti at first light, granite boulders and palms on the right, calm turquoise water. Cropped to drop the generator's sparkle mark in the bottom-right corner, then scaled back to 1280x720. Looped, no audio, lightly compressed (H.264 CRF 20). The two pill windows in the headline are live crops of this same film. | 16:9 film | Hero (film window and both headline pills) |
-| 2- | `02-hero-ridge.webp` | Kaz Morne on the ridge | The ridge of Morne Sérène with Kaz Morne, palms and granite boulders on a transparent sky. No longer layered over the film; it now sits on a dusk gradient inside the first photo card. | 16:9, transparent sky | Welcome (first photo card) |
+| 1- | `01-hero-dawn.jpg` | Dawn over the open sea | First light over a calm sea, small granite islets and Praslin's hills on the horizon, pink and lilac sky. No people. | 16:9 | Footer window (pans across it) |
+| 2- | `02-hero-ridge.webp` | Kaz Morne on the ridge | The ridge of Morne Sérène with Kaz Morne, palms and granite boulders on a transparent sky. It sits on a dusk gradient inside the first photo card. | 16:9, transparent sky | Welcome (first photo card) |
 | 3- | `03-hatchlings.jpg` | Hatchlings running to the sea | Hawksbill hatchlings crossing pale wet sand toward small waves. Low angle at sand level, soft morning light. | 3:2 | Opening, Gallery |
 | 4- | `04-tortoise.jpg` | Tortoise under a takamaka | An Aldabra giant tortoise resting in dappled shade under a takamaka tree on the old plantation lawn. | 3:2 | Opening, Species, Gallery |
 | 5- | `05-nest-team.jpg` | Measuring a nest at sunrise | Wide shot of a researcher and two guests kneeling by a roped turtle nest at sunrise, with tape and a clipboard. Seen from behind and to the side, faces not visible, beach and granite filling most of the frame. | 3:2 | Opening, Field team |
-| 6- | `06-jetty.jpg` | Jetty and boathouse | The timber jetty and boathouse at the north landing, the helipad just above, turquoise water. No people. | 4:3 | Island map |
+| 6- | `06-jetty.jpg` | Jetty and boathouse | The timber jetty and boathouse at the north landing, the helipad just above, turquoise water. No people. | 4:3 | Hero (full-bleed photo window and both headline pills, via the `06-jetty-hero-*.webp` cuts), Island map |
 | 7- | `07-kalorife.jpg` | Kalorife at dusk | Long wooden tables inside the old stone copra drier at dusk, lanterns lit. Two or three guests sit at the far end, small in the frame and seen from across the room. | 3:2 | Island map, Days (list and photo slats), Field team, Gallery |
 | 8- | `08-takamaka-house.jpg` | Takamaka House on the slope | A Takamaka House on hardwood stilts among large takamaka trees at dusk, deck lights on. No people. | 4:3 | Island map, Stay |
 | 9- | `09-morne-summit.jpg` | Cloud lifting off Morne Sérène | The bare granite summit of Morne Sérène above the forest, morning cloud lifting off it, sea and far islands beyond. No people. | 3:2 | Island map, Days (list and photo slats), Gallery opener, Gallery |

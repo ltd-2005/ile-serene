@@ -74,26 +74,6 @@ export function initMedia() {
     const kick = () => (window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 600 }) : setTimeout(start, 200));
     if (document.readyState === 'complete') kick(); else window.addEventListener('DOMContentLoaded', kick, { once: true });
   }
-
-  // hero film: loops behind the linen page and feeds the two pill windows in the headline.
-  // With reduced motion or data saver on, the still of the same dawn is shown instead.
-  const video = $$<HTMLVideoElement>('[data-video]')[0];
-  if (video && exists(video.dataset.video!)) {
-    const still = video.dataset.still, poster = video.dataset.poster;
-    const ok = () => video.classList.add('is-playing');
-    if ((env.reduced || env.saveData) && still && exists(still)) {
-      video.poster = url(still);
-      video.preload = 'none';
-      prefetch(still).then(ok);
-    } else if (!env.saveData) {
-      if (poster && exists(poster)) { video.poster = url(poster); prefetch(poster).then(ok); }
-      video.src = url(video.dataset.video!);
-      video.preload = 'auto';
-      video.addEventListener('playing', ok, { once: true });
-      if (!env.reduced) video.play().catch(() => undefined);
-      else video.addEventListener('loadeddata', ok, { once: true });
-    }
-  }
 }
 
 /** Build a placeholder figure (used by the drawer, lightbox and hover preview). */
