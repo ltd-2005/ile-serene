@@ -1,4 +1,4 @@
-import { $, $$, env, gsap, ScrollTrigger, SplitText, Flip, Draggable, clamp, lerp, announce, scrollToTarget, queueRefresh } from './env';
+import { $, $$, env, gsap, ScrollTrigger, SplitText, Flip, Draggable, clamp, lerp, announce, scrollToTarget, queueRefresh, lenis } from './env';
 import { phFrom, hydrate, url } from './media';
 
 /* ================= ISLAND MAP ================= */
@@ -113,30 +113,52 @@ export function initParting() {
   const text = $('[data-part-text]', box)!, img = $('.part-img', box)!;
   let halves: { l: HTMLElement; r: HTMLElement; line: HTMLElement }[] = [];
   const moved = new WeakMap<HTMLElement, number>();
-  // every line within reach of the picture opens a gap exactly as wide as the picture plus a margin, so no
-  // letter can ever sit on it. Natural positions are the measured ones minus the shift applied last time.
-  const render = () => {
+  const cur = new WeakMap<HTMLElement, number>();
+  // Each line parts around an oval drawn around the picture (an ellipse that contains its corners, plus a margin),
+  // so the gap is widest level with the picture's middle and narrows above and below it. The words ease out toward
+  // that target, but never less than the rectangle rule, so no letter ever sits on the picture.
+  let raf = 0, last = 0, live = false;
+  const step = (dt: number) => {
     const ib = img.getBoundingClientRect(), bb = box.getBoundingClientRect();
     const pad = Math.max(18, ib.width * 0.12);
-    const gapL = ib.left - pad, gapR = ib.right + pad;
+    const cx = (ib.left + ib.right) / 2, cy = (ib.top + ib.bottom) / 2;
+    const A = (ib.width / 2) * Math.SQRT2 + pad, k = 1 - Math.exp(-dt * 9);
+    let moving = false;
     halves.forEach(({ l, r, line }) => {
       const lb = line.getBoundingClientRect();
-      // 1 while the line overlaps the picture's height (plus a little), easing to 0 within most of a line
-      const over = Math.max(ib.top - 6 - lb.bottom, lb.top - (ib.bottom + 6), 0);
-      let a = 1 - Math.min(1, over / (lb.height * 0.7));
-      a = a * a * (3 - 2 * a);
-      if (a < 0.03) a = 0;
+      const B = (ib.height / 2) * Math.SQRT2 + lb.height * 0.35;
+      const dy = Math.max(0, lb.top - cy, cy - lb.bottom);
+      const half = dy < B ? A * Math.sqrt(1 - (dy / B) ** 2) : 0;
+      const hit = lb.bottom > ib.top - 6 && lb.top < ib.bottom + 6;
       const lRight = l.getBoundingClientRect().right + (moved.get(l) || 0);
       const rLeft = r.getBoundingClientRect().left - (moved.get(r) || 0);
-      // never push a half past the edge of the section; on narrow phones this eats into the margin, not the picture
       const lLeft = l.getBoundingClientRect().left + (moved.get(l) || 0), rRight = r.getBoundingClientRect().right - (moved.get(r) || 0);
-      const pl = Math.min(Math.max(0, lRight - gapL), Math.max(0, lLeft - bb.left - 4)) * a;
-      const pr = Math.min(Math.max(0, gapR - rLeft), Math.max(0, bb.right - 4 - rRight)) * a;
-      moved.set(l, pl); moved.set(r, pr);
-      l.style.transform = `translate3d(${(-pl).toFixed(1)}px,0,0)`;
-      r.style.transform = `translate3d(${pr.toFixed(1)}px,0,0)`;
+      // never push a half past the edge of the section; on narrow phones this eats into the margin, not the picture
+      const roomL = Math.max(0, lLeft - bb.left - 4), roomR = Math.max(0, bb.right - 4 - rRight);
+      const tl = half ? Math.min(Math.max(0, lRight - (cx - half)), roomL) : 0;
+      const tr = half ? Math.min(Math.max(0, cx + half - rLeft), roomR) : 0;
+      const ml = hit ? Math.min(Math.max(0, lRight - (ib.left - pad)), roomL) : 0;
+      const mr = hit ? Math.min(Math.max(0, ib.right + pad - rLeft), roomR) : 0;
+      [[l, tl, ml, -1], [r, tr, mr, 1]].forEach(([el, t, m, sign]) => {
+        const e = el as HTMLElement;
+        let c = cur.get(e) ?? (t as number);
+        c += ((t as number) - c) * (dt ? k : 1);
+        if (Math.abs((t as number) - c) < 0.2) c = t as number; else moving = true;
+        cur.set(e, c);
+        const v = Math.max(c, m as number);
+        moved.set(e, v);
+        e.style.transform = `translate3d(${((sign as number) * v).toFixed(1)}px,0,0)`;
+      });
     });
+    return moving;
   };
+  const tick = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const moving = step(dt);
+    raf = live || moving ? requestAnimationFrame(tick) : 0;
+  };
+  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  const render = () => { step(0); };
   SplitText.create(text, {
     type: 'lines,words', linesClass: 'part-line', wordsClass: 'part-w', autoSplit: true, aria: 'auto',
     onSplit(self) {
@@ -163,7 +185,7 @@ export function initParting() {
       render();
     },
   });
-  ScrollTrigger.create({ trigger: box, start: 'top bottom', end: 'bottom top', onUpdate: render, onRefresh: render });
+  ScrollTrigger.create({ trigger: box, start: 'top bottom', end: 'bottom top', onToggle: (self) => { live = self.isActive; wake(); }, onUpdate: wake, onRefresh: render });
 }
 
 export function initMap() {
@@ -215,108 +237,82 @@ export function initMap() {
   }, scrollTrigger: { trigger: map, start: 'top bottom', end: 'bottom top', toggleActions: 'play pause resume pause' } });
 }
 
-/* ================= HABITATS: pinned horizontal gallery ================= */
-/* ================= HABITATS: the twenty-minute walk ================= */
-export function initHabitats() {
-  const sec = $('[data-walk]');
-  if (!sec) return;
-  const walk = $('.walk', sec)!;
-  const plates = $$<HTMLElement>('.walk-plate', sec);
-  const stops = $$<HTMLButtonElement>('.walk-route button', sec);
-  const mins = plates.map((p) => +p.dataset.min!);
-  const total = mins[mins.length - 1];
-  const fill = $('.walk-fill', sec)!;
-  const dot = $('.walk-dot', sec)!;
-  const setMin = buildOdometer($('[data-walk-min]', sec)!, '00');
-  const blind = (p: HTMLElement, d = 1.45) => {
-    const fig = $('.walk-fig', p)!;
-    fig.classList.add('blind');
-    return gsap.fromTo(fig, { '--m': 0 }, { '--m': 100, duration: d, ease: 'power2.inOut', onComplete: () => fig.classList.remove('blind') });
-  };
-
-  // pointer pans the picture a little
-  if (env.finePointer && !env.reduced) plates.forEach((p) => {
-    const fig = $('.walk-fig', p)!;
-    fig.addEventListener('pointermove', (e) => {
-      const b = fig.getBoundingClientRect();
-      p.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
-      p.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
-    });
-    fig.addEventListener('pointerleave', () => { p.style.setProperty('--px', '0'); p.style.setProperty('--py', '0'); });
-  });
-
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-    walk.classList.add('is-pinned');
-    let cur = -1;
-    const show = (i: number) => {
-      if (i === cur) return;
-      const prev = cur; cur = i;
-      stops.forEach((s, k) => { s.classList.toggle('is-on', k === i); s.classList.toggle('is-past', k < i); s.setAttribute('aria-current', k === i ? 'step' : 'false'); });
-      plates.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('was-on', k === prev); });
-      if (prev < 0) return;
-      const p = plates[i];
-      blind(p).eventCallback('onComplete', () => { $('.walk-fig', p)!.classList.remove('blind'); plates[prev]?.classList.remove('was-on'); });
-      gsap.fromTo($('.walk-ph', p), { scale: 1.14 }, { scale: 1.06, duration: 1.9, ease: 'settle' });
-      gsap.fromTo($$('.walk-body > *', p), { y: 34, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.06, ease: 'settle', delay: 0.2, overwrite: true });
-      gsap.to($$('.walk-body > *', plates[prev]), { y: -20, autoAlpha: 0, duration: 0.3, ease: 'quiet', overwrite: true });
+/* ================= STACKING DECKS: the habitat walk and the field team's day =================
+   Pinned. Each card rises from below over the one before, which sinks back (scale 0.9, tips away, dims) and
+   hands over its label. The deck rests on whole cards. Reduced motion: a plain column of cards. */
+export function initDecks() {
+  $$('[data-deck]').forEach((deck) => {
+    const cards = $$<HTMLElement>('.dc', deck), n = cards.length;
+    const frame = $('.deck-cards', deck)!, num = $('[data-deck-i]', deck)!;
+    const dashes = $$<HTMLButtonElement>('.deck-dash button', deck);
+    const phs = cards.map((c) => $('.dc-ph', c)!), bodies = cards.map((c) => $('.dc-body', c)!), nos = cards.map((c) => $('.dc-n', c)!);
+    let shown = -1, st: ScrollTrigger | null = null;
+    const mark = (k: number) => {
+      if (k === shown) return;
+      shown = k;
+      num.textContent = String(k + 1).padStart(2, '0');
+      dashes.forEach((d, i) => d.setAttribute('aria-current', i === k ? 'step' : 'false'));
     };
-    show(0);
-    const st = ScrollTrigger.create({
-      trigger: sec, pin: walk, start: 'top top', end: () => '+=' + window.innerHeight * 4.2, invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        const m = self.progress * total;
-        setMin(String(Math.round(m)).padStart(2, '0'));
-        fill.style.transform = 'scaleY(' + self.progress + ')';
-        dot.style.top = self.progress * 100 + '%';
-        let i = 0;
-        mins.forEach((v, k) => { if (m >= v - 1.2) i = k; });
-        show(i);
-      },
+    mark(0);
+    const at = (i: number) => (st ? st.start + (i / (n - 1)) * (st.end - st.start) : 0);
+    dashes.forEach((d, i) => d.addEventListener('click', () => {
+      if (st) lenis ? lenis.scrollTo(at(i) + 1, { duration: 0.6 + 0.25 * Math.abs(i - shown), easing: (t) => 1 - Math.pow(1 - t, 3) }) : window.scrollTo({ top: at(i) + 1 });
+      else scrollToTarget(cards[i], -window.innerHeight * 0.15);
+    }));
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      deck.classList.add('is-live');
+      const o = { p: 0 };
+      let H = frame.offsetHeight;
+      const render = () => {
+        const p = o.p;
+        cards.forEach((c, i) => {
+          const t = p - i;
+          const off = t <= -1 || t >= 1;
+          c.style.opacity = off ? '0' : '1';
+          c.style.pointerEvents = off ? 'none' : '';
+          if (off) return;
+          let y = 0, s = 1, rx = 0, dim = 0, label = 1, zoom = 1;
+          if (t < 0) {
+            const u = -t; // 1 = waiting below the frame, 0 = in place
+            y = u * (H + 48);
+            zoom = 1 + 0.14 * u;
+            label = clamp(1 - u * 3, 0, 1);
+          } else {
+            s = 1 - 0.1 * t; rx = 9 * t; y = -0.015 * H * t; dim = 0.55 * t;
+            label = clamp(1 - t * 3, 0, 1);
+          }
+          c.style.zIndex = String(i + 1);
+          c.style.transform = `translate3d(0,${y.toFixed(1)}px,0) perspective(1600px) rotateX(${rx.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+          c.style.setProperty('--dim', dim.toFixed(3));
+          phs[i].style.transform = `scale(${zoom.toFixed(4)})`;
+          bodies[i].style.opacity = nos[i].style.opacity = label.toFixed(3);
+          bodies[i].style.transform = `translate3d(0,${((1 - label) * 14).toFixed(1)}px,0)`;
+        });
+      };
+      const tw = gsap.to(o, {
+        p: n - 1, ease: 'none', onUpdate: () => { render(); mark(Math.round(o.p)); },
+        scrollTrigger: {
+          trigger: deck, pin: true, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 0.9 * (n - 1))}`, scrub: 0.5, invalidateOnRefresh: true,
+          onRefresh: () => { H = frame.offsetHeight; render(); },
+        },
+      });
+      st = tw.scrollTrigger!;
+      // rest on a whole card once scrolling stops inside the deck
+      const settle = () => {
+        if (!st || !st.isActive || deck.matches(':hover:active')) return;
+        const k = Math.round(o.p), y = at(k);
+        if (Math.abs(window.scrollY - y) > 2) lenis ? lenis.scrollTo(y, { duration: 0.55, easing: (t) => 1 - Math.pow(1 - t, 3) }) : window.scrollTo({ top: y });
+      };
+      ScrollTrigger.addEventListener('scrollEnd', settle);
+      render();
+      return () => {
+        ScrollTrigger.removeEventListener('scrollEnd', settle);
+        deck.classList.remove('is-live'); st = null;
+        [...cards, ...phs, ...bodies, ...nos].forEach((el) => el.removeAttribute('style'));
+      };
     });
-    const go = (k: number) => scrollToTarget(st.start + (Math.max(0, mins[k] - 1) / total) * (st.end - st.start) + 2);
-    const onClick = (e: Event) => go(+(e.currentTarget as HTMLElement).dataset.stop!);
-    stops.forEach((s) => s.addEventListener('click', onClick));
-    // entrance: the route draws and the first plate opens
-    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top 70%', once: true } });
-    tl.from('.walk-line', { scaleY: 0, transformOrigin: '50% 0', duration: 1.3, ease: 'architect' })
-      .from(stops, { x: -24, autoAlpha: 0, duration: 0.8, stagger: 0.07, ease: 'settle' }, 0.3)
-      .add(blind(plates[0], 1.6), 0.1)
-      .from($$('.walk-body > *', plates[0]), { y: 34, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }, 0.5)
-      .from('.walk-clock', { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, 0.2);
-    return () => {
-      walk.classList.remove('is-pinned');
-      stops.forEach((s) => { s.removeEventListener('click', onClick); s.classList.remove('is-on', 'is-past'); });
-      plates.forEach((p) => p.classList.remove('is-on', 'was-on'));
-      gsap.set($$('.walk-body > *', sec), { clearProps: 'all' });
-    };
   });
-  mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
-    plates.forEach((p) => {
-      const fig = $('.walk-fig', p)!;
-      fig.classList.add('blind'); gsap.set(fig, { '--m': 0 });
-      ScrollTrigger.create({ trigger: p, start: 'top 82%', once: true, onEnter: () => { blind(p, 1.5); gsap.from($$('.walk-body > *', p), { y: 26, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }); } });
-    });
-  });
-}
-
-/** Rolling digits: each digit is a 0-9 column that slides to its value. */
-export function buildOdometer(el: HTMLElement, initial: string) {
-  el.textContent = '';
-  el.setAttribute('aria-hidden', 'true');
-  const cols: HTMLElement[] = [];
-  initial.split('').forEach(() => {
-    const c = document.createElement('span'); c.className = 'odo-col';
-    for (let d = 0; d <= 9; d++) { const s = document.createElement('span'); s.textContent = String(d); c.append(s); }
-    el.append(c); cols.push(c);
-  });
-  let cur = '';
-  const set = (v: string) => {
-    if (v === cur) return; cur = v;
-    v.split('').forEach((ch, i) => { if (cols[i]) cols[i].style.transform = `translateY(${-10 * parseInt(ch, 10)}%)`; });
-  };
-  set(initial);
-  return set;
 }
 
 /* ================= SPECIES: field guide cards, swipe to read =================
@@ -622,109 +618,6 @@ export function initDays() {
   if (!wide()) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
 
-/* ================= LEARN: the day dial ================= */
-export function initTimeline() {
-  const pin = $('[data-dial]');
-  if (!pin) return;
-  const steps = $$<HTMLElement>('.tl-step', pin);
-  const photos = $$<HTMLElement>('.dial-ph', pin);
-  const marks = $$<HTMLButtonElement>('.dial-marks button', pin);
-  const dial = $('.dial', pin)!;
-  const fill = $('.dial-fill', pin)!;
-  const ptr = $('.dial-ptr', pin)!;
-  const ghost = $('.dial-ghost', pin)!;
-  const nextT = $('[data-next-time]', pin)!, nextN = $('[data-next-title]', pin)!;
-  const times = steps.map((s) => { const [h, m] = s.dataset.time!.split(':').map(Number); return h + m / 60; });
-  const T0 = 6, SPAN = 15, n = steps.length, PAD = 0.6;
-  const ang = (t: number) => (t - T0) * 18 - 135; // pointer is drawn at 12 o'clock
-  const setH = buildOdometer($('[data-clock-h]', pin)!, '06');
-  const setM = buildOdometer($('[data-clock-m]', pin)!, '00');
-  const text = (s: HTMLElement) => $$('.tl-text > *', s);
-
-  const setTime = (t: number) => {
-    fill.style.strokeDashoffset = String(1 - (t - T0) / SPAN);
-    // at 06:00 the empty arc would still paint its round cap as a dot, so it stays hidden until it has length
-    fill.style.opacity = t - T0 < 0.02 ? '0' : '1';
-    ptr.setAttribute('transform', 'rotate(' + ang(t).toFixed(2) + ' 300 300)');
-    let h = Math.floor(t), m = Math.round(((t - h) * 60) / 5) * 5;
-    if (m === 60) { h += 1; m = 0; }
-    setH(String(h).padStart(2, '0')); setM(String(m).padStart(2, '0'));
-  };
-
-  let cur = -1;
-  const go = (i: number, animate = true) => {
-    if (i === cur) return;
-    const prev = cur, dir = i > prev ? 1 : -1;
-    cur = i;
-    marks.forEach((b, k) => { b.classList.toggle('is-on', k === i); b.classList.toggle('is-past', k < i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); });
-    steps.forEach((s, k) => s.classList.toggle('is-active', k === i || k === prev));
-    photos.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('was-on', k === prev); });
-    const nx = steps[i + 1];
-    nextT.textContent = nx ? nx.dataset.time! : '21:00';
-    nextN.textContent = nx ? $('h3', nx)!.textContent! : 'Lights out at the field station';
-    if (!animate || prev < 0) { steps.forEach((s, k) => s.classList.toggle('is-active', k === i)); return; }
-    const ph = photos[i];
-    ph.classList.add('wipe');
-    gsap.fromTo(ph, { '--w': 0 }, { '--w': 1, duration: 0.9, ease: 'move', overwrite: true, onComplete: () => { ph.classList.remove('wipe'); const o = photos[prev]; if (o) { o.classList.remove('was-on'); gsap.set(o, { yPercent: 0 }); } } });
-    gsap.fromTo(ph, { scale: 1.2, yPercent: 6 }, { scale: 1.08, yPercent: 0, duration: 1.2, ease: 'settle' });
-    if (photos[prev]) gsap.to(photos[prev], { yPercent: -10, duration: 0.9, ease: 'move' });
-    gsap.to(text(steps[prev]), { yPercent: -60 * dir, autoAlpha: 0, duration: 0.35, stagger: 0.03, ease: 'quiet', overwrite: true, onComplete: () => { if (cur !== prev) steps[prev].classList.remove('is-active'); } });
-    gsap.fromTo(text(steps[i]), { yPercent: 70 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'settle', delay: 0.18, overwrite: true });
-  };
-
-  // pointer pans the picture a little
-  if (env.finePointer && !env.reduced) {
-    dial.addEventListener('pointermove', (e) => {
-      const b = dial.getBoundingClientRect();
-      dial.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
-      dial.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
-    });
-    dial.addEventListener('pointerleave', () => { dial.style.setProperty('--px', '0'); dial.style.setProperty('--py', '0'); });
-  }
-  // hovering a marker swings a ghost pointer to it
-  marks.forEach((b, k) => {
-    const on = () => { ghost.setAttribute('transform', 'rotate(' + ang(times[k]).toFixed(2) + ' 300 300)'); ghost.classList.add('on'); };
-    const off = () => ghost.classList.remove('on');
-    b.addEventListener('pointerenter', on); b.addEventListener('focus', on);
-    b.addEventListener('pointerleave', off); b.addEventListener('blur', off);
-  });
-
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-    pin.classList.add('is-dial');
-    go(0, false); setTime(times[0]);
-    const st = ScrollTrigger.create({
-      trigger: pin, pin: true, start: 'top top', end: () => '+=' + window.innerHeight * (n - 1) * 0.62, invalidateOnRefresh: true,
-      onUpdate: (s) => {
-        const k = clamp(s.progress * (n - 1 + PAD * 2) - PAD, 0, n - 1);
-        const i = Math.min(n - 1, Math.floor(k + 0.001));
-        const t = i >= n - 1 ? times[n - 1] : lerp(times[i], times[i + 1], k - i);
-        setTime(t); go(i);
-      },
-    });
-    const onClick = (e: Event) => {
-      const k = +(e.currentTarget as HTMLElement).dataset.step!;
-      scrollToTarget(st.start + ((k + 0.02 + PAD) / (n - 1 + PAD * 2)) * (st.end - st.start));
-    };
-    marks.forEach((b) => b.addEventListener('click', onClick));
-    // no entrance: the dial is fully set at 06:00 before it scrolls into view, so nothing jumps on arrival
-    return () => {
-      pin.classList.remove('is-dial');
-      marks.forEach((b) => b.removeEventListener('click', onClick));
-      steps.forEach((s) => { s.classList.remove('is-active'); gsap.set(text(s), { clearProps: 'all' }); });
-      cur = -1;
-    };
-  });
-  mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
-    steps.forEach((s) => {
-      const ph = $('.ph', s);
-      const tl = gsap.timeline({ scrollTrigger: { trigger: s, start: 'top 85%', once: true } });
-      if (ph) tl.fromTo(ph, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'architect', clearProps: 'clipPath' });
-      tl.from(text(s), { y: 30, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }, 0.3);
-    });
-  });
-}
-
 /* ================= REEF: the frame between two words grows to full screen ================= */
 export function initReef() {
   const sec = $('[data-reef]');
@@ -756,62 +649,45 @@ export function initReef() {
   });
 }
 
-/* ================= GALLERY: draggable board with inertia ================= */
+/* ================= GALLERY: a pinboard, every month in view at once ================= */
 export function initBoard() {
-  const board = $('[data-board]'), inner = $('[data-board-in]');
-  if (!board || !inner) return;
-  const tiles = $$<HTMLElement>('.tile', inner);
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 1024px) and (hover: hover)', () => {
-    document.documentElement.classList.remove('no-board');
-    // lay tiles out on a loose 6-column grid with offsets
-    const colW = 300, gap = 48, cols = 6;
-    const heights: number[] = Array.from({ length: cols }, (_, i) => (i % 2 ? 120 : 20));
+  const board = $('[data-board]');
+  if (!board) return;
+  const tiles = $$<HTMLElement>('.tile', board);
+  // a hand-pinned look: each photo sits a little off the centre of its cell and a little crooked
+  const jit = [[-0.06, 0.04, -2.4], [0.05, -0.05, 1.8], [-0.02, 0.06, -1.1], [0.06, -0.02, 2.6], [-0.05, -0.04, -1.9], [0.03, 0.05, 1.2], [0.05, -0.03, -2.2], [-0.04, 0.05, 2.1], [0.02, -0.05, -1.4], [-0.06, 0.03, 1.7], [0.04, 0.06, -2.8], [-0.03, -0.04, 1.3]];
+  const ratio = (t: HTMLElement) => { const [w, h] = ($('.ph', t)!.style.getPropertyValue('--r') || '1/1').split('/').map(Number); return h / w; };
+  const layout = () => {
+    const W = board.clientWidth;
+    const cols = W >= 960 ? 6 : W >= 600 ? 4 : 2, rows = Math.ceil(tiles.length / cols), cw = W / cols;
+    // the whole board fits on one screen from tablet up; phones get two columns that scroll with the page
+    const ch = cols > 2 ? Math.min(cw * 1.34, (window.innerHeight - 96) / rows) : cw * 1.3;
+    board.style.height = `${Math.round(ch * rows)}px`;
+    const pad = cw < 150 ? 7 : 10, cap = cw < 150 ? 32 : 38;
     tiles.forEach((t, i) => {
-      const r = ($('.ph', t)!.style.getPropertyValue('--r') || '1/1').split('/').map(Number);
-      const w = colW * (i % 5 === 0 ? 1.1 : 1);
-      const h = ((w - 20) * r[1]) / r[0] + 10 + 41; // photo inside the polaroid frame plus its caption strip
-      const c = heights.indexOf(Math.min(...heights));
-      t.style.width = `${w}px`;
-      gsap.set(t, { x: 40 + c * (colW + gap) + (i % 3) * 8, y: heights[c] });
-      heights[c] += h + gap + (i % 4) * 18;
+      const photoH = ch * 0.82 - cap - pad;
+      const w = Math.min(cw * 0.8, photoH / ratio(t) + pad * 2);
+      t.style.width = `${Math.round(w)}px`;
+      t.style.setProperty('--pad', `${pad}px`);
     });
-    const W = 40 + cols * (colW + gap) + 120, H = Math.max(...heights) + 60;
-    inner.style.width = `${W}px`; inner.style.height = `${H}px`;
-    const bw = board.clientWidth, bh = board.clientHeight;
-    gsap.set(inner, { x: -(W - bw) / 2, y: -(H - bh) / 2 });
-    const d = Draggable.create(inner, {
-      type: 'x,y', inertia: true, edgeResistance: 0.85, bounds: board, dragClickables: true, minimumMovement: 6,
-      onDragStart: () => board.classList.add('is-dragging'),
-      onDragEnd: () => setTimeout(() => board.classList.remove('is-dragging'), 50),
-      onDrag: drift, onThrowUpdate: drift,
-    })[0];
-    // tiles drift a little with depth while the board moves
-    const depth = tiles.map((_, i) => 0.02 + (i % 4) * 0.015);
-    let lx = 0, ly = 0;
-    function drift(this: Draggable) {
-      const dx = this.x - lx, dy = this.y - ly; lx = this.x; ly = this.y;
-      tiles.forEach((t, i) => gsap.to($('.tile-btn', t), { x: `+=${dx * depth[i]}`, y: `+=${dy * depth[i]}`, duration: 0.6, overwrite: 'auto', onComplete: () => { gsap.to($('.tile-btn', t), { x: 0, y: 0, duration: 1.2, ease: 'settle' }); } }));
-    }
-    // tiles nearest the visible middle arrive first, and only once most of the board is on screen
-    if (!env.reduced) {
-      gsap.set(tiles, { scale: 0.6, autoAlpha: 0 });
-      ScrollTrigger.create({ trigger: board, start: 'top 96%', once: true, onEnter: () => gsap.to(tiles, { scale: 1, autoAlpha: 1, duration: 0.9, ease: 'settle', stagger: { each: 0.03, from: 'start' } }) });
-    }
-    // keep the board centred and inside its bounds when the window changes size
-    let bw0 = bw, bh0 = bh;
-    const ro = new ResizeObserver(() => {
-      const nw = board.clientWidth, nh = board.clientHeight;
-      if (nw === bw0 && nh === bh0) return;
-      gsap.set(inner, { x: (gsap.getProperty(inner, 'x') as number) + (nw - bw0) / 2, y: (gsap.getProperty(inner, 'y') as number) + (nh - bh0) / 2 });
-      bw0 = nw; bh0 = nh; d.applyBounds(board);
+    tiles.forEach((t, i) => {
+      const w = t.offsetWidth, h = t.offsetHeight, j = jit[i % jit.length];
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = clamp(col * cw + (cw - w) / 2 + j[0] * cw, 4, W - w - 4);
+      const y = clamp(row * ch + (ch - h) / 2 + j[1] * ch, 12, ch * rows - h - 6);
+      t.style.left = `${Math.round(x)}px`; t.style.top = `${Math.round(y)}px`;
+      t.style.setProperty('--rot', `${j[2]}deg`);
     });
-    ro.observe(board);
-    return () => { ro.disconnect(); d.kill(); tiles.forEach((t) => { t.style.width = ''; gsap.set(t, { clearProps: 'all' }); }); inner.style.cssText = ''; document.documentElement.classList.add('no-board'); };
-  });
-  mm.add('(max-width: 1023px), (hover: none)', () => {
-    document.documentElement.classList.add('no-board');
-    if (!env.reduced) tiles.forEach((t) => gsap.from(t, { y: 40, autoAlpha: 0, duration: 0.9, ease: 'settle', scrollTrigger: { trigger: t, start: 'top 92%', once: true } }));
+  };
+  layout();
+  let rw = window.innerWidth, rh = window.innerHeight;
+  new ResizeObserver(() => { if (window.innerWidth !== rw || Math.abs(window.innerHeight - rh) > 120) { rw = window.innerWidth; rh = window.innerHeight; layout(); queueRefresh(); } }).observe(board);
+  if (env.reduced) return;
+  // the photos are pinned up one after another, each landing with a small swing about its pin
+  gsap.set(tiles, { autoAlpha: 0, y: -28, rotate: (i) => (i % 2 ? 7 : -7) });
+  ScrollTrigger.create({
+    trigger: board, start: 'top 80%', once: true,
+    onEnter: () => gsap.to(tiles, { autoAlpha: 1, y: 0, rotate: 0, duration: 1.1, ease: 'back.out(1.6)', stagger: 0.06, clearProps: 'transform,visibility,opacity' }),
   });
 }
 
@@ -823,7 +699,7 @@ export function initLoop() {
   const cards = $$<HTMLElement>('.q', stage);
   const counter = $('[data-loop-i]', loop)!;
   const n = cards.length;
-  let target = 0, pos = 0, raf = 0, last = 0;
+  let target = 0, pos = 0, raf = 0, last = 0, dragging = false;
   const wrap = (v: number) => ((v % n) + n) % n;
   const render = () => {
     const w = cards[0].offsetWidth;
@@ -845,10 +721,18 @@ export function initLoop() {
     render();
     if (Math.abs(target - pos) > 0.001) raf = requestAnimationFrame(tick); else { pos = target; render(); raf = 0; }
   };
+  // one quote every 2.5 s while the carousel is on screen; it holds while pointed at, focused, dragged or paused
+  const play = $<HTMLButtonElement>('[data-loop-play]', loop);
+  let auto = 0, paused = false, held = false, seen = false;
+  const schedule = () => {
+    clearTimeout(auto);
+    auto = window.setTimeout(() => { if (!paused && !held && seen && !dragging && !document.hidden) go(1); else schedule(); }, 2500);
+  };
   const go = (d: number) => {
     target += d;
     counter.textContent = String(wrap(Math.round(target)) + 1);
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    schedule();
   };
   render();
   $('[data-loop-prev]', loop)?.addEventListener('click', () => go(-1));
@@ -856,7 +740,7 @@ export function initLoop() {
   loop.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
   cards.forEach((c, i) => c.addEventListener('click', () => { let a = i - wrap(Math.round(target)); a = ((a + n / 2) % n + n) % n - n / 2; if (a) go(Math.round(a)); }));
   // drag and fling
-  let sx = 0, st = 0, dragging = false;
+  let sx = 0, st = 0;
   stage.addEventListener('pointerdown', (e) => { dragging = true; sx = e.clientX; st = target; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', (e) => {
     if (!dragging) return;
@@ -866,6 +750,19 @@ export function initLoop() {
   const end = () => { if (!dragging) return; dragging = false; target = Math.round(target); go(0); };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
   new ResizeObserver(render).observe(stage);
+  const hold = (v: boolean) => () => { held = v; if (!v) schedule(); };
+  loop.addEventListener('pointerenter', hold(true)); loop.addEventListener('pointerleave', hold(false));
+  loop.addEventListener('focusin', hold(true)); loop.addEventListener('focusout', (e) => { if (!loop.contains(e.relatedTarget as Node)) hold(false)(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) schedule(); }, { threshold: 0.4 }).observe(stage);
+  if (play) {
+    play.hidden = false;
+    play.addEventListener('click', () => {
+      paused = !paused;
+      play.setAttribute('aria-pressed', String(paused));
+      play.setAttribute('aria-label', paused ? 'Play the quotes' : 'Pause the quotes');
+      if (!paused) schedule();
+    });
+  }
   gsap.from(stage, { y: 80, autoAlpha: 0, duration: 1.3, ease: 'settle', scrollTrigger: { trigger: stage, start: 'top 85%', once: true } });
 }
 
@@ -1012,6 +909,7 @@ export function initFooter() {
   const st = (trigger: Element, start: string) => ({ trigger, start, toggleActions: 'play none none reverse' });
   gsap.from($$('span', wm), { yPercent: 110, rotate: 8, duration: 1.4, stagger: 0.06, ease: 'settle', scrollTrigger: st(mark, 'top 96%') });
   gsap.from([$('.foot-line', foot), $('.foot-coord', foot)], { y: 18, autoAlpha: 0, duration: 1.1, stagger: 0.1, ease: 'settle', delay: 0.35, scrollTrigger: st(mark, 'top 96%') });
+  initWindow();
   if (grid) {
     gsap.fromTo(grid, { '--rule': 0 }, { '--rule': 1, duration: 1.4, ease: 'architect', scrollTrigger: st(grid, 'top 94%') });
     gsap.from($$(':scope > *', grid), { y: 24, autoAlpha: 0, duration: 1.1, stagger: 0.08, ease: 'settle', delay: 0.2, scrollTrigger: st(grid, 'top 94%') });
@@ -1019,54 +917,71 @@ export function initFooter() {
 }
 
 
-/* ================= HANDOFF: picture grows to full screen, then the dark gallery panel rolls down over it ================= */
+/* ================= HANDOFF: the picture grows to full screen, then the page scrolls on ================= */
 export function initHandoff() {
   const sec = $('[data-handoff]');
   if (!sec || env.reduced) return;
-  const stage = $('.ho-stage', sec)!, slot = $('.ho-slot', sec)!, img = $('.ho-img', sec)!, ph = $('.ho-ph', sec)!;
-  const dark = $('.ho-dark', sec)!, inner = $('.ho-dark-in', sec)!, light = $('.ho-light', sec)!;
+  const stage = $('.ho-stage', sec)!, slot = $('.ho-slot', sec)!, img = $('.ho-img', sec)!, ph = $('.ho-ph', sec)!, light = $('.ho-light', sec)!;
   const mm = gsap.matchMedia();
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     sec.classList.add('ho-live');
     const ease = gsap.parseEase('power2.inOut');
-    const M = 8, GAP = 6;
-    let W = 0, H = 0, ih = 0, S = { x: 0, y: 0, w: 0, h: 0 };
+    const M = 8;
+    let W = 0, H = 0, S = { x: 0, y: 0, w: 0, h: 0 };
     const o = { p: 0 };
     const render = () => {
-      const p = o.p;
-      const a = ease(clamp(p / 0.4, 0, 1));
-      const b = ease(clamp((p - 0.48) / 0.4, 0, 1));
-      const c = clamp((p - 0.9) / 0.1, 0, 1);
+      const a = ease(clamp(o.p / 0.82, 0, 1));
+      const c = clamp((o.p - 0.82) / 0.18, 0, 1);
       const m = M * (1 - c), rad = 6 * (1 - c);
-      const fx = m, fy = m, fw = W - 2 * m, fh = H - 2 * m;
-      const x = lerp(S.x, fx, a), w = lerp(S.w, fw, a);
-      let y = lerp(S.y, fy, a), h = lerp(S.h, fh, a);
-      const dh = fh * b;
-      if (b > 0) { y = m + dh + GAP; h = fy + fh - y; }
-      Object.assign(img.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${Math.max(0, h)}px`, borderRadius: `${rad}px`, visibility: h > 1 ? 'visible' : 'hidden' });
-      ph.style.height = b > 0 ? `${fh}px` : '100%';
+      const x = lerp(S.x, m, a), y = lerp(S.y, m, a), w = lerp(S.w, W - 2 * m, a), h = lerp(S.h, H - 2 * m, a);
+      Object.assign(img.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${rad}px` });
       ph.style.transform = `scale(${1.16 - 0.16 * a})`;
-      Object.assign(dark.style, { left: `${m}px`, right: `${m}px`, top: `${m}px`, height: `${dh}px`, borderRadius: `${rad}px`, visibility: dh > 0.5 ? 'visible' : 'hidden' });
-      inner.style.transform = `translate3d(0, ${Math.min(0, dh - ih)}px, 0)`;
-      // the light page fades out completely under the full-screen picture, so nothing shows in the gaps later
       light.style.opacity = String(1 - a);
       light.style.visibility = a >= 1 ? 'hidden' : '';
     };
     const measure = () => {
       const r = stage.getBoundingClientRect(), s = slot.getBoundingClientRect();
-      W = r.width; H = r.height; ih = inner.offsetHeight;
+      W = r.width; H = r.height;
       S = { x: s.left - r.left, y: s.top - r.top, w: s.width, h: s.height };
       render();
     };
     measure();
+    // once the picture fills the screen the pin lets go and it scrolls away like any other section
     gsap.to(o, {
       p: 1, ease: 'none', onUpdate: render,
-      scrollTrigger: { trigger: sec, pin: stage, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 2.4)}`, scrub: 0.7, invalidateOnRefresh: true, onRefresh: measure },
+      scrollTrigger: { trigger: sec, pin: stage, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 1.3)}`, scrub: 0.7, invalidateOnRefresh: true, onRefresh: measure },
     });
     return () => {
       sec.classList.remove('ho-live');
-      [img, dark, inner, light].forEach((el) => el.removeAttribute('style'));
-      ph.style.height = ''; ph.style.transform = '';
+      [img, light].forEach((el) => el.removeAttribute('style'));
+      ph.style.transform = '';
     };
   });
+}
+
+/* ================= SUPPORT: brushed-metal tiers tilt toward the pointer with a glare ================= */
+export function initTiers() {
+  if (env.reduced || !env.finePointer) return;
+  $$<HTMLElement>('.tier').forEach((card) => {
+    card.classList.add('is-tilt');
+    const rx = gsap.quickTo(card, 'rotationX', { duration: 0.6, ease: 'power3.out' });
+    const ry = gsap.quickTo(card, 'rotationY', { duration: 0.6, ease: 'power3.out' });
+    gsap.set(card, { transformPerspective: 1000 });
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
+      rx((0.5 - ny) * 7); ry((nx - 0.5) * 9);
+      card.style.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
+      card.style.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
+      card.style.setProperty('--sheen', `${(100 - nx * 60).toFixed(1)}%`);
+    });
+    card.addEventListener('pointerleave', () => { rx(0); ry(0); });
+  });
+}
+
+/* ================= FOOTER WINDOW: a wide view of the island that pans as the page moves ================= */
+export function initWindow() {
+  const win = $('[data-window]');
+  if (!win || env.reduced) return;
+  gsap.fromTo($('.fw-ph', win), { xPercent: 0 }, { xPercent: -16, ease: 'none', scrollTrigger: { trigger: win, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
 }
