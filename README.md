@@ -18,12 +18,12 @@ npm run build    # outputs dist/
 
 - `index.html` page shell; sections are pulled in from `src/partials/*.html` at build time
 - `src/styles/tokens.css` colours, type, spacing, easing (light "linen and moss" and dark "night garden" themes, plus per-section tones set with `data-tone`; Newsreader for headings, Outfit for text)
-- `src/fx/` motion and behaviour, one file per area (`hero.ts` holds the cloud effect in the hero)
-- `public/media/` photos and films; see `ASSETS.md` for every file name
+- `src/fx/` motion and behaviour, one file per area (`hero.ts` holds the hero photo window and its two pill crops)
+- `public/media/` photos; see `ASSETS.md` for every file name
 
-## Photos and films
+## Photos
 
-Drop files into `public/media/` with the names in `ASSETS.md`. Missing files show as tinted blocks with a caption, so the page never looks broken. The hero uses one film, `01-hero-dawn.mp4`; the two pill windows in the headline are drawn from that same film.
+Drop files into `public/media/` with the names in `ASSETS.md`. Missing files show as tinted blocks with a caption, so the page never looks broken. The hero uses one photo, shot 06 (the north landing), served as `06-jetty-hero-800.webp` and `06-jetty-hero-1200.webp` and preloaded in `index.html`; the two pill windows in the headline are drawn from that same photo. The site has no video.
 
 ## Forms
 
