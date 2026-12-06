@@ -17,13 +17,13 @@ npm run build    # outputs dist/
 ## Where things live
 
 - `index.html` page shell; sections are pulled in from `src/partials/*.html` at build time
-- `src/styles/tokens.css` colours, type, spacing, easing (bright "morning" and dark "night ocean" themes, plus per-section tones set with `data-tone`)
+- `src/styles/tokens.css` colours, type, spacing, easing (light "linen and moss" and dark "night garden" themes, plus per-section tones set with `data-tone`; Newsreader for headings, Outfit for text)
 - `src/fx/` motion and behaviour, one file per area (`hero.ts` holds the cloud effect in the hero)
 - `public/media/` photos and films; see `ASSETS.md` for every file name
 
 ## Photos and films
 
-Drop files into `public/media/` with the names in `ASSETS.md`. Missing files show as tinted blocks with a caption, so the page never looks broken. The hero silhouettes are generated SVG until `hero-dawn.mp4` and `hero-ridge.webp` arrive.
+Drop files into `public/media/` with the names in `ASSETS.md`. Missing files show as tinted blocks with a caption, so the page never looks broken. The hero uses one film, `01-hero-dawn.mp4`; the two pill windows in the headline are drawn from that same film.
 
 ## Forms
 

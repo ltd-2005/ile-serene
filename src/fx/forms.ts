@@ -1,4 +1,4 @@
-import { $, $$, env, gsap, announce, ScrollTrigger } from './env';
+import { $, $$, env, gsap, announce, ScrollTrigger, queueRefresh } from './env';
 
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
@@ -55,7 +55,7 @@ function wire(form: HTMLFormElement, fields: () => (HTMLInputElement | HTMLTextA
       done.hidden = false; done.focus();
       if (!env.reduced) gsap.from(done, { y: 24, autoAlpha: 0, duration: 0.8, ease: 'settle' });
       onDone?.();
-      ScrollTrigger.refresh();
+      queueRefresh();
     } catch {
       fail.hidden = false;
       announce(fail.textContent || 'That did not send.');

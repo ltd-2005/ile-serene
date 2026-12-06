@@ -6,12 +6,19 @@
         <h2 id="days-title" class="h2" data-split>Fill the days, <em>or don't</em></h2>
         <p class="lead" data-r="up">Thirteen things to do with our guides and the field team. Most are included in your stay. The rest are priced per guest.</p>
       </header>
-      <div class="chips" role="group" aria-label="Filter by type" data-chips>
-        <button type="button" class="chip" aria-pressed="true" data-filter="all">All <span>13</span></button>
-        <button type="button" class="chip" aria-pressed="false" data-filter="sea">Sea <span>4</span></button>
-        <button type="button" class="chip" aria-pressed="false" data-filter="forest">Land <span>3</span></button>
-        <button type="button" class="chip" aria-pressed="false" data-filter="learn">Learn <span>3</span></button>
-        <button type="button" class="chip" aria-pressed="false" data-filter="rest">Rest <span>3</span></button>
+      <div class="gchips" role="group" aria-label="Filter by type. Pick one or more." data-chips>
+        <div class="gc-goo">
+          <div class="gc-pill" data-gc-pill>
+            <span class="gc-count" aria-live="polite"><span class="gc-num" data-gc-num><b>13</b></span> <span class="gc-unit">things to do</span></span>
+          </div>
+        </div>
+        <div class="gc-rest" data-gc-rest>
+          <button type="button" class="chip" aria-pressed="false" data-filter="sea" data-order="0">Sea</button>
+          <button type="button" class="chip" aria-pressed="false" data-filter="forest" data-order="1">Land</button>
+          <button type="button" class="chip" aria-pressed="false" data-filter="learn" data-order="2">Learn</button>
+          <button type="button" class="chip" aria-pressed="false" data-filter="rest" data-order="3">Rest</button>
+        </div>
+        <button type="button" class="gc-clear" data-gc-clear hidden>Clear all</button>
       </div>
       <aside class="dp" aria-hidden="true" data-dp>
         <p class="dp-k"><span data-dp-cat>Sea</span><span class="dp-pin">Pinned</span></p>

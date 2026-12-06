@@ -67,21 +67,43 @@
     </div>
   </div>
 
-  <div class="wrap programs">
-    <article class="prog" data-r="up">
-      <h3>Field Week</h3>
-      <p>Seven nights in a Field Cabin, working alongside the research team every day. Ten people at most.</p>
-      <dl><div><dt>Dates</dt><dd>Nov, Feb, Apr</dd></div><div><dt>Price</dt><dd>€4,600 per guest</dd></div></dl>
-    </article>
-    <article class="prog" data-r="up">
-      <h3>School Weeks</h3>
-      <p>Five days for classes aged 12 to 17, with a curriculum written with teachers from Mahé and abroad. Two schools a term.</p>
-      <dl><div><dt>Dates</dt><dd>Feb-May, Sep-Nov</dd></div><div><dt>Price</dt><dd>From €1,250 per student</dd></div></dl>
-    </article>
-    <article class="prog" data-r="up">
-      <h3>Research Residency</h3>
-      <p>Three to twelve months for graduate students and early-career scientists, with a stipend and a desk at the station. One place a year is kept for a Seychellois applicant.</p>
-      <dl><div><dt>Applications</dt><dd>Open 6 Jan-28 Feb</dd></div><div><dt>Places</dt><dd>4 a year</dd></div></dl>
-    </article>
+  <div class="wrap programs" data-tabs>
+    <div class="pt-media" aria-hidden="false">
+      <figure class="ph pt-ph is-on" style="--a:#B9AE97;--b:#4E4636;--r:auto" role="img" aria-label="Two researchers at a lab bench with a microscope and sample jars" data-img="/media/17-field-lab.jpg"><span class="ph-cap">17 Field Week</span></figure>
+      <figure class="ph pt-ph" style="--a:#C9BFA8;--b:#6E6550;--r:auto" role="img" aria-label="An open field notebook with sketches of shells" data-img="/media/47-notebook.jpg"><span class="ph-cap">47 School Weeks</span></figure>
+      <figure class="ph pt-ph" style="--a:#A7B58E;--b:#46553A;--r:auto" role="img" aria-label="Two children and a guide crouched over a rock pool with a net and a field notebook, seen from behind" data-img="/media/45-young-rangers.jpg"><span class="ph-cap">45 Young Rangers</span></figure>
+      <figure class="ph pt-ph" style="--a:#7FA39A;--b:#2C4A44;--r:auto" role="img" aria-label="Two or three people wading in seagrass with quadrats, seen from behind" data-img="/media/39-quadrats.jpg"><span class="ph-cap">39 Research Residency</span></figure>
+    </div>
+    <div class="pt-side">
+      <p class="eyebrow">Field school</p>
+      <div class="pt-panels">
+        <article class="pt-panel is-on" id="pt-fw" role="tabpanel" aria-labelledby="pt-fw-tab">
+          <h3 class="pt-title"><span>Field Week</span> <em>seven nights in the field</em></h3>
+          <p class="pt-text"><strong>Work alongside the research team every day.</strong> You stay in a Field Cabin, join every survey and finish with your own data in the season report. Ten people at most.</p>
+          <dl class="pt-dl"><div><dt>Dates</dt><dd>Nov, Feb, Apr</dd></div><div><dt>Price</dt><dd>€4,600 per guest</dd></div></dl>
+        </article>
+        <article class="pt-panel" id="pt-sw" role="tabpanel" aria-labelledby="pt-sw-tab" hidden>
+          <h3 class="pt-title"><span>School Weeks</span> <em>for classes aged 12 to 17</em></h3>
+          <p class="pt-text"><strong>Five days on the reef, the beach and the slope.</strong> A curriculum written with teachers from Mahé and abroad, with a field notebook every student keeps. Two schools a term.</p>
+          <dl class="pt-dl"><div><dt>Dates</dt><dd>Feb-May, Sep-Nov</dd></div><div><dt>Price</dt><dd>From €1,250 per student</dd></div></dl>
+        </article>
+        <article class="pt-panel" id="pt-yr" role="tabpanel" aria-labelledby="pt-yr-tab" hidden>
+          <h3 class="pt-title"><span>Young Rangers</span> <em>every morning, ages 7 to 12</em></h3>
+          <p class="pt-text"><strong>Two hours with a ranger, included in your stay.</strong> Rock pools at low tide, tracks on Anse Torti and breakfast for the tortoises at La Plaine. Parents are welcome to come along.</p>
+          <dl class="pt-dl"><div><dt>When</dt><dd>Daily, 08:30-10:30</dd></div><div><dt>Price</dt><dd>Included</dd></div></dl>
+        </article>
+        <article class="pt-panel" id="pt-rr" role="tabpanel" aria-labelledby="pt-rr-tab" hidden>
+          <h3 class="pt-title"><span>Research Residency</span> <em>three to twelve months</em></h3>
+          <p class="pt-text"><strong>A stipend and a desk at the station.</strong> For graduate students and early-career scientists. One place a year is kept for a Seychellois applicant.</p>
+          <dl class="pt-dl"><div><dt>Applications</dt><dd>Open 6 Jan-28 Feb</dd></div><div><dt>Places</dt><dd>4 a year</dd></div></dl>
+        </article>
+      </div>
+      <div class="pt-list" role="tablist" aria-label="Field school programmes">
+        <button type="button" class="pt-tab" role="tab" id="pt-fw-tab" aria-controls="pt-fw" aria-selected="true" tabindex="0" data-i="0"><span class="pt-n">01</span><span class="ph pt-thumb" style="--a:#B9AE97;--b:#4E4636;--r:1/1" data-img="/media/17-field-lab.jpg"></span><span class="pt-name">Field Week</span><span class="pt-len">7 nights</span></button>
+        <button type="button" class="pt-tab" role="tab" id="pt-sw-tab" aria-controls="pt-sw" aria-selected="false" tabindex="-1" data-i="1"><span class="pt-n">02</span><span class="ph pt-thumb" style="--a:#C9BFA8;--b:#6E6550;--r:1/1" data-img="/media/47-notebook.jpg"></span><span class="pt-name">School Weeks</span><span class="pt-len">5 days</span></button>
+        <button type="button" class="pt-tab" role="tab" id="pt-yr-tab" aria-controls="pt-yr" aria-selected="false" tabindex="-1" data-i="2"><span class="pt-n">03</span><span class="ph pt-thumb" style="--a:#A7B58E;--b:#46553A;--r:1/1" data-img="/media/45-young-rangers.jpg"></span><span class="pt-name">Young Rangers</span><span class="pt-len">Daily</span></button>
+        <button type="button" class="pt-tab" role="tab" id="pt-rr-tab" aria-controls="pt-rr" aria-selected="false" tabindex="-1" data-i="3"><span class="pt-n">04</span><span class="ph pt-thumb" style="--a:#7FA39A;--b:#2C4A44;--r:1/1" data-img="/media/39-quadrats.jpg"></span><span class="pt-name">Research Residency</span><span class="pt-len">3-12 months</span></button>
+      </div>
+    </div>
   </div>
 </section>

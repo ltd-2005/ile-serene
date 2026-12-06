@@ -1,7 +1,151 @@
-import { $, $$, env, gsap, ScrollTrigger, Flip, Draggable, clamp, lerp, announce, scrollToTarget } from './env';
-import { phFrom, hydrate } from './media';
+import { $, $$, env, gsap, ScrollTrigger, SplitText, Flip, Draggable, clamp, lerp, announce, scrollToTarget, queueRefresh } from './env';
+import { phFrom, hydrate, url } from './media';
 
 /* ================= ISLAND MAP ================= */
+/* ================= HOVER IMAGE HEADLINE: a trail of pictures pops out of the words ================= */
+export function initTrails() {
+  if (env.reduced || !env.finePointer) return;
+  $$<HTMLElement>('[data-trail]').forEach((head) => {
+    const srcs = head.dataset.trail!.split(',').map((x) => url(x.trim()));
+    srcs.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; });
+    let k = 0, lx = -1e3, ly = -1e3;
+    const live: HTMLElement[] = [];
+    head.addEventListener('pointermove', (e) => {
+      const r = head.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const fs = parseFloat(getComputedStyle(head).fontSize);
+      if (Math.hypot(x - lx, y - ly) < fs * 0.55) return;
+      lx = x; ly = y;
+      const el = document.createElement('span');
+      el.className = 'trail-img';
+      el.setAttribute('aria-hidden', 'true');
+      el.style.backgroundImage = `url("${srcs[k++ % srcs.length]}")`;
+      el.style.setProperty('--w', `${(0.85 + ((k * 37) % 7) / 10).toFixed(2)}em`);
+      head.append(el);
+      live.push(el);
+      gsap.set(el, { x, y, rotate: ((k * 53) % 11) - 5 });
+      gsap.fromTo(el, { scale: 0.3, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.45, ease: 'back.out(2)' });
+      gsap.to(el, { scale: 0.6, autoAlpha: 0, duration: 0.5, delay: 0.75, ease: 'quiet', onComplete: () => { live.splice(live.indexOf(el), 1); el.parentNode?.removeChild(el); } });
+      while (live.length > 9) { const old = live.shift()!; gsap.killTweensOf(old); old.parentNode?.removeChild(old); }
+    });
+    head.addEventListener('pointerleave', () => { lx = ly = -1e3; });
+  });
+}
+
+/* ================= TYPEWRITER: the second line of a head types, holds, deletes, types the next ================= */
+export function initTypewriter() {
+  $$<HTMLElement>('[data-type]').forEach((el) => {
+    const words = el.dataset.type!.split('|');
+    const caret = el.nextElementSibling as HTMLElement | null;
+    if (env.reduced) { el.textContent = words[0]; return; }
+    let i = 0, n = words[0].length, del = false, on = false, t = 0;
+    const tick = () => {
+      if (!on) return;
+      const w = words[i];
+      if (!del) {
+        n++;
+        el.textContent = w.slice(0, n);
+        caret?.classList.add('is-typing');
+        if (n >= w.length) { del = true; caret?.classList.remove('is-typing'); t = window.setTimeout(tick, 1900); return; }
+        t = window.setTimeout(tick, 52 + Math.random() * 46);
+      } else {
+        n--;
+        el.textContent = w.slice(0, Math.max(0, n));
+        caret?.classList.add('is-typing');
+        if (n <= 0) { del = false; i = (i + 1) % words.length; caret?.classList.remove('is-typing'); t = window.setTimeout(tick, 380); return; }
+        t = window.setTimeout(tick, 26);
+      }
+    };
+    // starts on the full first phrase, so the head reads complete before it begins to change
+    new IntersectionObserver(([e]) => {
+      on = e.isIntersecting;
+      clearTimeout(t);
+      if (on) t = window.setTimeout(tick, 1600);
+    }, { threshold: 0.6 }).observe(el);
+  });
+}
+
+/* ================= IMAGE TABS: field school programmes ================= */
+export function initTabs() {
+  $$<HTMLElement>('[data-tabs]').forEach((box) => {
+    const tabs = $$<HTMLButtonElement>('[role=tab]', box);
+    const panels = tabs.map((t) => $('#' + t.getAttribute('aria-controls'))!);
+    const pics = $$<HTMLElement>('.pt-ph', box);
+    let cur = 0;
+    const go = (i: number, focus = false) => {
+      if (i === cur) return;
+      const prev = cur, dir = i > prev ? 1 : -1; cur = i;
+      tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+      if (focus) tabs[i].focus();
+      const np = panels[i], op = panels[prev];
+      np.hidden = false; np.classList.add('is-on');
+      pics.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('was-on', k === prev); });
+      if (env.reduced) { op.hidden = true; op.classList.remove('is-on'); pics[prev].classList.remove('was-on'); return; }
+      // picture: the new one rises over the old behind a clean edge while settling from a slight zoom
+      gsap.fromTo(pics[i], { clipPath: dir > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)' }, { clipPath: 'inset(0% 0 0% 0)', duration: 0.85, ease: 'architect', overwrite: true, onComplete: () => { pics[prev].classList.remove('was-on'); gsap.set(pics[i], { clearProps: 'clipPath' }); } });
+      gsap.fromTo($('img', pics[i]) || pics[i], { scale: 1.12 }, { scale: 1, duration: 1.2, ease: 'settle' });
+      // title and text: old lines leave upward, new ones arrive from below
+      gsap.to($$('.pt-title > *, .pt-text, .pt-dl', op), { yPercent: -40 * dir, autoAlpha: 0, duration: 0.3, stagger: 0.03, ease: 'quiet', overwrite: true, onComplete: () => { if (cur !== prev) { op.hidden = true; op.classList.remove('is-on'); } } });
+      gsap.fromTo($$('.pt-title > *, .pt-text, .pt-dl', np), { yPercent: 50 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.7, stagger: 0.05, ease: 'settle', delay: 0.12, overwrite: true });
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener('click', () => go(k));
+      t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') go(k); });
+      t.addEventListener('keydown', (e) => {
+        const n = tabs.length;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go((cur + 1) % n, true); }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); go((cur - 1 + n) % n, true); }
+      });
+    });
+  });
+}
+
+/* ================= PARTING TEXT: lines open around a picture that holds still ================= */
+export function initParting() {
+  const box = $('[data-part]');
+  if (!box || env.reduced) return;
+  const text = $('[data-part-text]', box)!, img = $('.part-img', box)!;
+  let halves: { l: HTMLElement; r: HTMLElement; line: HTMLElement }[] = [];
+  const render = () => {
+    const ib = img.getBoundingClientRect();
+    const cy = ib.top + ib.height / 2, reach = ib.height / 2 + 30, push = ib.width / 2 + 18;
+    halves.forEach(({ l, r, line }) => {
+      const lb = line.getBoundingClientRect();
+      const d = Math.abs(lb.top + lb.height / 2 - cy);
+      let a = Math.max(0, 1 - d / (reach + lb.height));
+      a = a * a * (3 - 2 * a);
+      const x = (a * push).toFixed(1);
+      l.style.transform = `translate3d(-${x}px,0,0)`;
+      r.style.transform = `translate3d(${x}px,0,0)`;
+    });
+  };
+  SplitText.create(text, {
+    type: 'lines,words', linesClass: 'part-line', autoSplit: true, aria: 'auto',
+    onSplit(self) {
+      halves = [];
+      (self.lines as HTMLElement[]).forEach((line) => {
+        const words = $$<HTMLElement>(':scope > div, :scope > span', line).filter((w) => w.textContent!.trim());
+        const all = words.length ? words : (Array.from(line.children) as HTMLElement[]);
+        const total = all.reduce((a, w) => a + w.offsetWidth, 0);
+        const l = document.createElement('span'), r = document.createElement('span');
+        l.className = 'pl'; r.className = 'pr';
+        let acc = 0;
+        const kids = Array.from(line.childNodes);
+        kids.forEach((n) => {
+          const w = n as HTMLElement;
+          const width = w.offsetWidth || 0;
+          (acc + width / 2 <= total / 2 ? l : r).append(n);
+          acc += width;
+        });
+        line.append(l, ' ', r);
+        halves.push({ l, r, line });
+      });
+      render();
+    },
+  });
+  ScrollTrigger.create({ trigger: box, start: 'top bottom', end: 'bottom top', onUpdate: render, onRefresh: render });
+}
+
 export function initMap() {
   const map = $('[data-map]');
   if (!map) return;
@@ -157,7 +301,7 @@ export function buildOdometer(el: HTMLElement, initial: string) {
 
 /* ================= SPECIES: field index grid ================= */
 const IUCN = ['LC', 'NT', 'VU', 'EN', 'CR'];
-const ST_COL: Record<string, string> = { CR: '#ff8fb4', EN: '#ffb36b', VU: '#f6d36b', LC: '#7fe0cf', NT: '#cfe07f' };
+const ST_COL: Record<string, string> = { CR: '#f2a07a', EN: '#f3c58a', VU: '#e8dc9a', LC: '#c9dca6', NT: '#dcdca0' };
 export function initSpecies() {
   const grid = $('[data-sp]');
   if (!grid) return;
@@ -170,13 +314,6 @@ export function initSpecies() {
   const wide = () => window.innerWidth >= 1024;
   let cur: HTMLElement | null = null;
 
-  const layout = (card: HTMLElement) => {
-    if (!wide()) { grid.style.gridTemplateColumns = ''; grid.style.gridTemplateRows = ''; return; }
-    const c = +card.dataset.col!, r = +card.dataset.row!;
-    const cols = [1.25, 1, 1, 1].map((v, i) => (i + 1 === c ? 2.4 : v));
-    grid.style.gridTemplateColumns = cols.map((v) => `${v}fr`).join(' ');
-    grid.style.gridTemplateRows = r === 1 ? '1.55fr 1fr' : '1fr 1.55fr';
-  };
   const readout = (card: HTMLElement, animate: boolean) => {
     const st = card.dataset.status!;
     const k = IUCN.indexOf(st);
@@ -191,24 +328,34 @@ export function initSpecies() {
       .fromTo(latin, { yPercent: 110 }, { yPercent: 0, duration: 0.55, ease: 'settle' });
     gsap.fromTo(status, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'settle', delay: 0.15 });
   };
+  const big = () => cards.find((c) => c.dataset.slot === '0')!;
+  let busy = false, sx = 0, sy = 0, armed = true;
   const open = (card: HTMLElement, animate = true) => {
     if (cur === card) return;
+    const prevBig = big();
     cur = card;
+    // bento focus: the chosen card takes the large slot, the large one takes the chosen card's slot
+    const swap = wide() && card !== prevBig;
+    const state = swap && animate && !env.reduced ? Flip.getState(cards, { props: 'borderRadius' }) : null;
+    if (swap) { const s0 = card.dataset.slot!; card.dataset.slot = '0'; prevBig.dataset.slot = s0; }
     cards.forEach((c) => {
       const on = c === card;
       c.classList.toggle('is-open', on);
       $('button', c)!.setAttribute('aria-expanded', String(on));
     });
-    layout(card);
+    if (state) {
+      busy = true; armed = false;
+      Flip.from(state, { duration: 0.8, ease: 'settle', absolute: true, zIndex: 3, onComplete: () => { busy = false; } });
+    }
     readout(card, animate);
   };
   open(cards.find((c) => c.classList.contains('is-open')) || cards[0], false);
-  window.addEventListener('resize', () => cur && layout(cur));
 
   cards.forEach((card) => {
     $('button', card)!.addEventListener('click', () => open(card));
-    // opens on first pointer contact, no hover delay
-    card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && wide()) open(card); });
+    // on hover, but only after the pointer has really moved since the last swap: otherwise the card that slides
+    // in under a still pointer would swap straight back
+    card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && wide() && !busy && armed) open(card); });
     if (env.finePointer && !env.reduced) {
       card.addEventListener('pointermove', (e) => {
         const b = card.getBoundingClientRect();
@@ -218,13 +365,22 @@ export function initSpecies() {
       card.addEventListener('pointerleave', () => { card.style.setProperty('--px', '0'); card.style.setProperty('--py', '0'); });
     }
   });
+  grid.addEventListener('pointermove', (e) => {
+    if (armed || busy) { sx = e.clientX; sy = e.clientY; return; }
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 28) {
+      armed = true;
+      const under = (e.target as HTMLElement).closest('.sp-card') as HTMLElement | null;
+      if (under && under !== cur && wide()) open(under);
+    }
+  });
 
   if (env.reduced) return;
   // diagonal wipe: a triangle whose long edge sweeps from the top-left corner, staggered by grid position
-  const order = [...cards].sort((a, b) => (+a.dataset.col! + +a.dataset.row!) - (+b.dataset.col! + +b.dataset.row!));
+  const POS: Record<string, number> = { 0: 0, 1: 1, 4: 1, 2: 2, 5: 2, 3: 3 };
+  const order = [...cards].sort((a, b) => POS[a.dataset.slot!] - POS[b.dataset.slot!]);
   const tl = gsap.timeline({ scrollTrigger: { trigger: grid, start: 'top 78%', once: true } });
   order.forEach((c) => {
-    const d = (+c.dataset.col! + +c.dataset.row! - 2) * 0.11;
+    const d = POS[c.dataset.slot!] * 0.12;
     tl.fromTo(c, { clipPath: 'polygon(0% 0%, 0% 0%, 0% 0%)' }, { clipPath: 'polygon(0% 0%, 210% 0%, 0% 210%)', duration: 1.25, ease: 'architect', clearProps: 'clipPath' }, d);
     tl.from($('.sp-ph', c), { scale: 1.35, duration: 1.7, ease: 'settle', clearProps: 'scale' }, d);
     tl.from($('.sp-h button', c), { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, d + 0.45);
@@ -237,22 +393,53 @@ export function initSpecies() {
 /* ================= MARQUEE: speed follows the scroll ================= */
 export function initMarquee() {
   const sec = $('[data-marquee]');
-  if (!sec || env.reduced) return;
-  const row = $('.mq-row', sec)!;
-  const set = $('.mq-set', sec)!;
-  const copy = set.cloneNode(true) as HTMLElement; copy.setAttribute('aria-hidden', 'true'); row.append(copy);
-  let x = 0, w = set.offsetWidth, dir = 1, boost = 0, slow = 1, on = false;
-  new ResizeObserver(() => (w = set.offsetWidth)).observe(set);
-  new IntersectionObserver(([e]) => (on = e.isIntersecting)).observe(sec);
-  ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onUpdate: (s) => { const v = s.getVelocity(); dir = v < 0 ? -1 : 1; boost = Math.min(Math.abs(v) / 120, 14); } });
-  sec.addEventListener('pointerenter', () => gsap.to({ v: slow }, { v: 0.25, duration: 0.6, onUpdate() { slow = this.targets()[0].v; } }));
-  sec.addEventListener('pointerleave', () => gsap.to({ v: slow }, { v: 1, duration: 0.6, onUpdate() { slow = this.targets()[0].v; } }));
-  gsap.ticker.add((_t, dt) => {
-    if (!on) return;
-    boost *= 0.94;
-    x -= (0.9 + boost) * dir * slow * (dt / 16.67);
-    if (x <= -w) x += w; if (x > 0) x -= w;
-    row.style.transform = `translate3d(${x}px,0,0)`;
+  if (!sec) return;
+  const mm = gsap.matchMedia();
+  /* wide screens: the facts sit on a swell. The mask stroke draws along the path as you scroll in
+     (letters appear one after another, soft at the edge) and wipes off from the start as you leave. */
+  mm.add('(min-width: 768px)', () => {
+    const tp = $<SVGTextPathElement>('[data-mq-tp]', sec)!, path = $<SVGPathElement>('#mq-path', sec)!;
+    const reveal = $<SVGUseElement>('.mq-reveal', sec)!, text = $<SVGTextElement>('.mq-text', sec)!;
+    // fit the sentence to the path once the face is in
+    const fit = () => {
+      text.style.fontSize = '40px';
+      const len = path.getTotalLength(), w = (tp as unknown as SVGTextContentElement).getComputedTextLength() || 1;
+      text.style.fontSize = `${Math.min(48, (40 * len * 0.9) / w).toFixed(1)}px`;
+    };
+    fit(); document.fonts?.ready.then(fit);
+    const set = (a: number, b: number) => { reveal.style.strokeDasharray = `${Math.max(0, b - a).toFixed(4)} 3`; reveal.style.strokeDashoffset = String((-a).toFixed(4)); };
+    if (env.reduced) { set(0, 1.2); return; }
+    set(0, 0);
+    const st = ScrollTrigger.create({
+      trigger: sec, start: 'top 85%', end: 'bottom 10%', scrub: 0.6,
+      onUpdate: (s) => {
+        const p = s.progress;
+        const head = clamp(p / 0.5, 0, 1) * 1.25, tail = clamp((p - 0.62) / 0.38, 0, 1) * 1.25;
+        set(tail - 0.12, head);
+        tp.setAttribute('startOffset', `${(2 - p * 4).toFixed(2)}%`);
+      },
+    });
+    return () => st.kill();
+  });
+  /* phones: the plain velocity marquee */
+  mm.add('(max-width: 767px)', () => {
+    if (env.reduced) return;
+    const row = $('.mq-row', sec)!;
+    const set = $('.mq-set', sec)!;
+    const copy = set.cloneNode(true) as HTMLElement; copy.setAttribute('aria-hidden', 'true'); row.append(copy);
+    let x = 0, w = set.offsetWidth, dir = 1, boost = 0, on = false;
+    const ro = new ResizeObserver(() => (w = set.offsetWidth)); ro.observe(set);
+    const io = new IntersectionObserver(([e]) => (on = e.isIntersecting)); io.observe(sec);
+    const st = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onUpdate: (s) => { const v = s.getVelocity(); dir = v < 0 ? -1 : 1; boost = Math.min(Math.abs(v) / 120, 14); } });
+    const tick = (_t: number, dt: number) => {
+      if (!on) return;
+      boost *= 0.94;
+      x -= (0.9 + boost) * dir * (dt / 16.67);
+      if (x <= -w) x += w; if (x > 0) x -= w;
+      row.style.transform = `translate3d(${x}px,0,0)`;
+    };
+    gsap.ticker.add(tick);
+    return () => { gsap.ticker.remove(tick); ro.disconnect(); io.disconnect(); st.kill(); copy.parentNode?.removeChild(copy); row.style.transform = ''; };
   });
 }
 
@@ -268,7 +455,7 @@ export function initStack() {
       if (i === villas.length - 1) return;
       sts.push(ScrollTrigger.create({ trigger: v, start: 'top top', endTrigger: last, end: 'top top', pin: true, pinSpacing: false }));
       const card = $('.villa-card', v)!;
-      gsap.to(card, { scale: 0.88, '--dim': 0.42, ease: 'none', scrollTrigger: { trigger: villas[i + 1], start: 'top bottom', end: 'top top', scrub: true } });
+      gsap.to(card, { scale: 0.88, '--dim': 0.62, ease: 'none', scrollTrigger: { trigger: villas[i + 1], start: 'top bottom', end: 'top top', scrub: true } });
     });
     villas.forEach((v) => {
       gsap.from($$('.villa-info > *', v), { y: 40, autoAlpha: 0, duration: 1, stagger: 0.07, ease: 'settle', scrollTrigger: { trigger: v, start: 'top 60%', once: true } });
@@ -357,27 +544,78 @@ export function initDays() {
   tabs();
   window.addEventListener('resize', tabs);
 
-  /* ---- filters: rows hide, cards sink and the rest close up ---- */
+  /* ---- filters: gooey chips. A picked chip turns solid and melts into the count pill; the cards close up ---- */
   const restack = () => {
     const vis = visible();
     vis.forEach((s, k) => s.style.setProperty('--i', String(k)));
     cf.style.setProperty('--mid', String((vis.length - 1) / 2));
   };
-  chips.forEach((c) => c.addEventListener('click', () => {
-    const fl = c.dataset.filter!;
-    chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+  const box = $('[data-chips]')!, goo = $('.gc-goo', box)!, pill = $('[data-gc-pill]', box)!, rest = $('[data-gc-rest]', box)!;
+  const clear = $<HTMLButtonElement>('[data-gc-clear]', box)!, num = $('[data-gc-num]', box)!;
+  const picked = new Set<string>();
+  let shownN = rows.length;
+  const roll = (n: number) => {
+    if (n === shownN) return;
+    const up = n < shownN; shownN = n;
+    const prev = $$('b', num), nb = document.createElement('b'); nb.textContent = String(n);
+    if (env.reduced) { num.replaceChildren(nb); return; }
+    num.append(nb);
+    gsap.fromTo(nb, { yPercent: up ? 100 : -100 }, { yPercent: 0, duration: 0.5, ease: 'settle' });
+    gsap.to(prev, { yPercent: up ? -100 : 100, duration: 0.5, ease: 'settle', onComplete: () => prev.forEach((o) => o.parentNode && num.removeChild(o)) });
+  };
+  const apply = () => {
     const state = env.reduced || wide() ? null : Flip.getState(rows);
-    rows.forEach((r) => r.classList.toggle('is-hidden', fl !== 'all' && r.dataset.cat !== fl));
+    rows.forEach((r) => r.classList.toggle('is-hidden', picked.size > 0 && !picked.has(r.dataset.cat!)));
     slots.forEach((s, i) => s.classList.toggle('is-out', rows[i].classList.contains('is-hidden')));
     restack(); tabs();
     if (pinned >= 0 && slots[pinned].classList.contains('is-out')) pin(pinned);
     const first = slots.findIndex((s) => !s.classList.contains('is-out'));
     if (pinned < 0) fill(first);
     const n = rows.filter((r) => !r.classList.contains('is-hidden')).length;
+    roll(n);
     announce(n + ' activities shown');
     if (state) Flip.from(state, { duration: 0.7, ease: 'settle', absolute: true, stagger: 0.025, onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'settle' }), onLeave: (els) => gsap.to(els, { autoAlpha: 0, duration: 0.3 }) });
-    ScrollTrigger.refresh();
+    queueRefresh(600);
+  };
+  const order = (c: HTMLElement) => +(c.dataset.order || 0);
+  const place = (c: HTMLElement, into: HTMLElement) => {
+    const after = $$<HTMLElement>('.chip', into).find((x) => order(x) > order(c));
+    into.insertBefore(c, after || null);
+  };
+  const chipsNow = () => [pill, ...$$<HTMLElement>('.chip', box), clear];
+  const travel = (change: () => void) => {
+    const state = env.reduced ? null : Flip.getState(chipsNow());
+    change();
+    if (!state) return;
+    goo.classList.add('is-gooing');
+    Flip.from(state, {
+      duration: 0.62, ease: 'settle', nested: true, scale: false,
+      onEnter: (e) => gsap.fromTo(e, { autoAlpha: 0, x: 10 }, { autoAlpha: 1, x: 0, duration: 0.4 }),
+      onComplete: () => goo.classList.remove('is-gooing'),
+    });
+  };
+  chips.forEach((c) => c.addEventListener('click', () => {
+    const k = c.dataset.filter!;
+    const on = !picked.has(k);
+    if (on) picked.add(k); else picked.delete(k);
+    c.setAttribute('aria-pressed', String(on));
+    const go = () => travel(() => { place(c, on ? pill : rest); clear.hidden = picked.size === 0; });
+    if (on) {
+      // the chip goes solid first, then travels into the pill: the same beat as the reference
+      c.classList.add('is-solid');
+      if (env.reduced) go(); else gsap.delayedCall(0.14, go);
+    } else { c.classList.remove('is-solid'); go(); }
+    apply();
   }));
+  clear.addEventListener('click', () => {
+    picked.clear();
+    travel(() => {
+      $$<HTMLButtonElement>('.chip', pill).forEach((c) => { c.setAttribute('aria-pressed', 'false'); c.classList.remove('is-solid'); place(c, rest); });
+      clear.hidden = true;
+    });
+    apply();
+    $<HTMLButtonElement>('.chip', rest)?.focus();
+  });
   restack();
 
   if (env.reduced) return;
@@ -393,7 +631,7 @@ export function initDays() {
       });
     },
   });
-  gsap.from([...$$('.chip'), dp], { y: 28, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: dp.parentElement!, start: 'top 70%', once: true } });
+  gsap.from([pill, ...$$('.chip', rest), dp], { y: 28, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: dp.parentElement!, start: 'top 70%', once: true } });
   if (!wide()) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
 
@@ -438,8 +676,9 @@ export function initTimeline() {
     if (!animate || prev < 0) { steps.forEach((s, k) => s.classList.toggle('is-active', k === i)); return; }
     const ph = photos[i];
     ph.classList.add('wipe');
-    gsap.fromTo(ph, { '--w': 0 }, { '--w': 1, duration: 0.95, ease: 'move', overwrite: true, onComplete: () => { ph.classList.remove('wipe'); photos[prev]?.classList.remove('was-on'); } });
-    gsap.fromTo(ph, { scale: 1.2 }, { scale: 1.08, duration: 1.4, ease: 'settle' });
+    gsap.fromTo(ph, { '--w': 0 }, { '--w': 1, duration: 0.9, ease: 'move', overwrite: true, onComplete: () => { ph.classList.remove('wipe'); const o = photos[prev]; if (o) { o.classList.remove('was-on'); gsap.set(o, { yPercent: 0 }); } } });
+    gsap.fromTo(ph, { scale: 1.2, yPercent: 6 }, { scale: 1.08, yPercent: 0, duration: 1.2, ease: 'settle' });
+    if (photos[prev]) gsap.to(photos[prev], { yPercent: -10, duration: 0.9, ease: 'move' });
     gsap.to(text(steps[prev]), { yPercent: -60 * dir, autoAlpha: 0, duration: 0.35, stagger: 0.03, ease: 'quiet', overwrite: true, onComplete: () => { if (cur !== prev) steps[prev].classList.remove('is-active'); } });
     gsap.fromTo(text(steps[i]), { yPercent: 70 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'settle', delay: 0.18, overwrite: true });
   };
@@ -574,8 +813,21 @@ export function initBoard() {
       const dx = this.x - lx, dy = this.y - ly; lx = this.x; ly = this.y;
       tiles.forEach((t, i) => gsap.to($('.tile-btn', t), { x: `+=${dx * depth[i]}`, y: `+=${dy * depth[i]}`, duration: 0.6, overwrite: 'auto', onComplete: () => { gsap.to($('.tile-btn', t), { x: 0, y: 0, duration: 1.2, ease: 'settle' }); } }));
     }
-    if (!env.reduced) gsap.from(tiles, { scale: 0.4, autoAlpha: 0, duration: 1.2, ease: 'settle', stagger: { each: 0.04, from: 'center' }, scrollTrigger: { trigger: board, start: 'top 75%', once: true } });
-    return () => { d.kill(); tiles.forEach((t) => { t.style.width = ''; gsap.set(t, { clearProps: 'all' }); }); inner.style.cssText = ''; document.documentElement.classList.add('no-board'); };
+    // tiles nearest the visible middle arrive first, and only once most of the board is on screen
+    if (!env.reduced) {
+      gsap.set(tiles, { scale: 0.6, autoAlpha: 0 });
+      ScrollTrigger.create({ trigger: board, start: 'top 96%', once: true, onEnter: () => gsap.to(tiles, { scale: 1, autoAlpha: 1, duration: 0.9, ease: 'settle', stagger: { each: 0.03, from: 'start' } }) });
+    }
+    // keep the board centred and inside its bounds when the window changes size
+    let bw0 = bw, bh0 = bh;
+    const ro = new ResizeObserver(() => {
+      const nw = board.clientWidth, nh = board.clientHeight;
+      if (nw === bw0 && nh === bh0) return;
+      gsap.set(inner, { x: (gsap.getProperty(inner, 'x') as number) + (nw - bw0) / 2, y: (gsap.getProperty(inner, 'y') as number) + (nh - bh0) / 2 });
+      bw0 = nw; bh0 = nh; d.applyBounds(board);
+    });
+    ro.observe(board);
+    return () => { ro.disconnect(); d.kill(); tiles.forEach((t) => { t.style.width = ''; gsap.set(t, { clearProps: 'all' }); }); inner.style.cssText = ''; document.documentElement.classList.add('no-board'); };
   });
   mm.add('(max-width: 1023px), (hover: none)', () => {
     document.documentElement.classList.add('no-board');
@@ -731,18 +983,29 @@ export function initIslandClock() {
 }
 
 export function initFaq() {
-  $$<HTMLDetailsElement>('.qa').forEach((d) => {
-    const s = $('summary', d)!, a = $('.qa-a', d)!;
-    s.addEventListener('click', (e) => {
-      if (env.reduced) return;
+  // morphing accordion: each question is its own tile; opening one darkens it, lets the answer tile
+  // split away below it with a gap, and closes whichever was open before
+  const items = $$<HTMLDetailsElement>('.qa');
+  const close = (d: HTMLDetailsElement) => {
+    const a = $('.qa-a', d)!;
+    d.classList.remove('is-on');
+    if (env.reduced) { d.open = false; return; }
+    gsap.to(a, { height: 0, marginTop: 0, duration: 0.45, ease: 'architect', overwrite: true, onComplete: () => { d.open = false; gsap.set(a, { clearProps: 'height,marginTop' }); queueRefresh(); } });
+  };
+  const open = (d: HTMLDetailsElement) => {
+    const a = $('.qa-a', d)!;
+    d.open = true; d.classList.add('is-on');
+    if (env.reduced) return;
+    gsap.fromTo(a, { height: 0, marginTop: 0 }, { height: 'auto', marginTop: 6, duration: 0.6, ease: 'architect', overwrite: true, onComplete: () => { gsap.set(a, { clearProps: 'height' }); queueRefresh(); } });
+    gsap.fromTo($('p', a), { y: 10, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.55, ease: 'settle', delay: 0.12 });
+  };
+  items.forEach((d) => {
+    if (d.open) d.classList.add('is-on');
+    $('summary', d)!.addEventListener('click', (e) => {
       e.preventDefault();
-      if (d.open) {
-        gsap.to(a, { height: 0, duration: 0.5, ease: 'architect', onComplete: () => { d.open = false; gsap.set(a, { clearProps: 'height' }); ScrollTrigger.refresh(); } });
-      } else {
-        d.open = true;
-        gsap.fromTo(a, { height: 0 }, { height: 'auto', duration: 0.6, ease: 'architect', onComplete: () => { ScrollTrigger.refresh(); } });
-        gsap.fromTo($('p', a), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, ease: 'settle', delay: 0.1 });
-      }
+      if (d.classList.contains('is-on')) { close(d); return; }
+      items.forEach((o) => { if (o !== d && o.classList.contains('is-on')) close(o); });
+      open(d);
     });
   });
 }
@@ -757,7 +1020,7 @@ export function initFooter() {
     mark.style.fontSize = `${(parseFloat(getComputedStyle(mark).fontSize) * target) / (mark.scrollWidth || 1)}px`;
     void 0;
     foot.classList.toggle('is-curtain', foot.offsetHeight < window.innerHeight * 0.95);
-    ScrollTrigger.refresh();
+    queueRefresh();
   };
   document.fonts?.ready.then(fit);
   document.fonts?.addEventListener?.('loadingdone', fit);
@@ -801,7 +1064,9 @@ export function initHandoff() {
       ph.style.transform = `scale(${1.16 - 0.16 * a})`;
       Object.assign(dark.style, { left: `${m}px`, right: `${m}px`, top: `${m}px`, height: `${dh}px`, borderRadius: `${rad}px`, visibility: dh > 0.5 ? 'visible' : 'hidden' });
       inner.style.transform = `translate3d(0, ${Math.min(0, dh - ih)}px, 0)`;
-      light.style.opacity = String(1 - a * 0.5);
+      // the light page fades out completely under the full-screen picture, so nothing shows in the gaps later
+      light.style.opacity = String(1 - a);
+      light.style.visibility = a >= 1 ? 'hidden' : '';
     };
     const measure = () => {
       const r = stage.getBoundingClientRect(), s = slot.getBoundingClientRect();

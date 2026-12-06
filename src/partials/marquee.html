@@ -1,4 +1,16 @@
 <section class="marquee" aria-label="Getting here at a glance" data-marquee data-tone="sun">
+  <!-- Text on a path: the facts write themselves along the swell as you scroll in, and wash out as you leave -->
+  <svg class="mq-wave" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs>
+      <path id="mq-path" d="M-40 300 C 180 300, 260 130, 470 130 S 760 300, 960 290 S 1230 70, 1400 90 S 1600 220, 1660 230" />
+      <filter id="mq-soft" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="14" /></filter>
+      <mask id="mq-mask" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="620">
+        <path d="M-40 300 C 180 300, 260 130, 470 130 S 760 300, 960 290 S 1230 70, 1400 90 S 1600 220, 1660 230" class="mq-reveal" fill="none" stroke="#fff" stroke-width="150" stroke-linecap="round" pathLength="1" filter="url(#mq-soft)" />
+      </mask>
+    </defs>
+    <path d="M-40 300 C 180 300, 260 130, 470 130 S 760 300, 960 290 S 1230 70, 1400 90 S 1600 220, 1660 230" class="mq-line" fill="none" pathLength="1" />
+    <text class="mq-text" mask="url(#mq-mask)"><textPath href="#mq-path" startOffset="2%" data-mq-tp>Helicopter from Mahé <tspan class="mq-b">35 min</tspan>   ·   Boat from Praslin <tspan class="mq-b">55 min</tspan>   ·   Hawksbill nesting <tspan class="mq-b">Oct-Mar</tspan>   ·   Clearest water <tspan class="mq-b">Apr-May, Oct-Nov</tspan>   ·   Island closed <tspan class="mq-b">8 Jun-11 Jul</tspan></textPath></text>
+  </svg>
   <div class="mq-row">
     <ul class="mq-set">
       <li>Helicopter from Mahé <b>35 min</b></li>

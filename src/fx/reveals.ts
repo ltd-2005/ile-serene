@@ -10,10 +10,10 @@ export function splitHeads() {
         h.classList.add('is-split');
         self.masks?.forEach((m: Element) => m.classList.add('split-mask'));
         const ems = $$('em', h);
-        gsap.set(ems, { color: 'var(--ink)' });
+        gsap.set(ems, { color: 'var(--head)' });
         return gsap.timeline({ scrollTrigger: { trigger: h, start: 'top 86%', once: true } })
           .from(self.lines, { yPercent: 112, skewY: 5, duration: 1.15, stagger: 0.08, ease: 'settle' })
-          .to(ems, { color: 'var(--accent)', duration: 0.9, ease: 'quiet' }, 0.55);
+          .to(ems, { color: 'var(--head-soft)', duration: 0.9, ease: 'quiet' }, 0.55);
       } });
     void split;
   });
@@ -77,30 +77,55 @@ export function counters() {
   });
 }
 
-/** Manifesto: words light up with the scroll; photo pills grow as the light reaches them. */
+/**
+ * Manifesto: text fill wave. Letters fill from faint to ink with the scroll; a soft moss tint rides the
+ * leading edge of the wave, about ten letters wide. Photo pills grow as the wave reaches them.
+ */
 export function scrubWords() {
   const p = $('[data-scrub-words]');
   if (!p) return;
   const walk = (node: Node) => {
     for (const n of Array.from(node.childNodes)) {
-      if (n.nodeType === 3) {
-        const frag = document.createDocumentFragment();
-        (n.textContent || '').split(/(\s+)/).forEach((t) => {
-          if (!t) return;
-          if (/^\s+$/.test(t)) frag.append(t);
-          else { const s = document.createElement('span'); s.className = 'w'; s.textContent = t; frag.append(s); }
-        });
-        n.replaceWith(frag);
-      }
+      if (n.nodeType !== 3) continue;
+      const frag = document.createDocumentFragment();
+      (n.textContent || '').split(/(\s+)/).forEach((t) => {
+        if (!t) return;
+        if (/^\s+$/.test(t)) { frag.append(t); return; }
+        const w = document.createElement('span'); w.className = 'w';
+        for (const ch of Array.from(t)) { const c = document.createElement('span'); c.className = 'ch'; c.textContent = ch; w.append(c); }
+        frag.append(w);
+      });
+      n.replaceWith(frag);
     }
   };
   walk(p);
-  if (env.reduced) return;
-  const parts = $$<HTMLElement>('.w, .pill', p);
-  gsap.set($$('.pill', p), { '--ps': 0.35 });
-  const tl = gsap.timeline({ scrollTrigger: { trigger: p, start: 'top 75%', end: 'bottom 45%', scrub: 0.6 } });
-  parts.forEach((el, i) => {
-    if (el.classList.contains('pill')) tl.to(el, { '--ps': 1, duration: 1.6, ease: 'back.out(1.6)' }, i * 0.5);
-    else tl.to(el, { opacity: 1, duration: 0.6, ease: 'none' }, i * 0.5);
-  });
+  p.setAttribute('aria-label', p.textContent!.replace(/\s+/g, ' ').trim());
+  $$('.w', p).forEach((w) => w.setAttribute('aria-hidden', 'true'));
+  if (env.reduced) { p.classList.add('is-filled'); return; }
+  // one list in reading order: letters, and pills as a single step each
+  const parts = $$<HTMLElement>('.ch, .pill', p);
+  const pills = parts.filter((el) => el.classList.contains('pill'));
+  gsap.set(pills, { '--ps': 0.35 });
+  const N = parts.length, WAVE = 10;
+  const last = new Float32Array(N).fill(-1);
+  const pillDone = new Set<HTMLElement>();
+  const paint = (prog: number) => {
+    const head = prog * (N + WAVE);
+    for (let i = 0; i < N; i++) {
+      const f = Math.min(1, Math.max(0, (head - i) / WAVE));
+      const q = Math.round(f * 40) / 40;
+      if (q === last[i]) continue;
+      last[i] = q;
+      const el = parts[i];
+      if (el.classList.contains('pill')) {
+        if (q > 0.3 && !pillDone.has(el)) { pillDone.add(el); gsap.to(el, { '--ps': 1, duration: 0.9, ease: 'back.out(1.6)' }); }
+        else if (q === 0 && pillDone.has(el)) { pillDone.delete(el); gsap.to(el, { '--ps': 0.35, duration: 0.5, ease: 'quiet' }); }
+        continue;
+      }
+      el.style.setProperty('--f', String(q));
+      el.style.setProperty('--g', String(Math.sin(Math.PI * q).toFixed(3)));
+    }
+  };
+  paint(0);
+  ScrollTrigger.create({ trigger: p, start: 'top 78%', end: 'bottom 42%', scrub: 0.5, onUpdate: (st) => paint(st.progress) });
 }

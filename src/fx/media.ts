@@ -75,15 +75,7 @@ export function initMedia() {
     if (document.readyState === 'complete') kick(); else window.addEventListener('DOMContentLoaded', kick, { once: true });
   }
 
-  // foreground cut-out for the hero
-  const ridge = $$<HTMLImageElement>('[data-swap]')[0];
-  if (ridge && exists(ridge.dataset.swap!)) {
-    ridge.fetchPriority = 'high';
-    ridge.src = url(ridge.dataset.swap!);
-    ridge.decode().then(() => ridge.closest('.hl-ridge')?.classList.add('has-img')).catch(() => undefined);
-  }
-
-  // hero film: plays once from first light until the sun is up, then holds the last frame.
+  // hero film: loops behind the linen page and feeds the two pill windows in the headline.
   // With reduced motion or data saver on, the still of the same dawn is shown instead.
   const video = $$<HTMLVideoElement>('[data-video]')[0];
   if (video && exists(video.dataset.video!)) {

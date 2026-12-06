@@ -6,15 +6,14 @@
   <title>Île Sérène | A protected granite island in the Seychelles</title>
   <meta name="description" content="Fourteen villas on a protected granite island 31 km east of Praslin. Stay, learn with the field team and help hawksbill turtles, giant tortoises and the reef recover." />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#F5F8FA" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#08141F" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#14170F" media="(prefers-color-scheme: dark)" />
   <meta property="og:title" content="Île Sérène, Seychelles" />
   <meta property="og:description" content="Fourteen villas on a protected granite island in the Seychelles. Your stay pays for the reef and the nesting beach." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://ltd-2005.github.io/ile-serene/media/10-kaz-morne.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preload" as="image" href="/media/02-hero-ridge.webp" fetchpriority="high" />
   <link rel="preload" as="image" href="/media/01-hero-dawn-poster.jpg" fetchpriority="high" />
   <script>
     // Theme before paint, and the .js flag that gates every hidden "before" state.
@@ -33,7 +32,7 @@
   <div class="intro" aria-hidden="true">
     <div class="intro-inner">
       <svg class="intro-mark" viewBox="0 0 64 64"><use href="#mark" /></svg>
-      <p class="intro-name"><span>S</span><span>é</span><span>r</span><span>è</span><span>n</span><span>e</span></p>
+      <p class="intro-name"><span>Î</span><span>l</span><span>e</span><span>&nbsp;</span><span>S</span><span>é</span><span>r</span><span>è</span><span>n</span><span>e</span></p>
       <p class="intro-sub">Island sanctuary, Seychelles</p>
       <span class="intro-bar"><i></i></span>
     </div>
@@ -41,6 +40,12 @@
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <!-- gooey join for the filter chips: blur the shapes, then sharpen the alpha so close shapes melt into one -->
+      <filter id="goo" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" />
+        <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g" />
+        <feComposite in="SourceGraphic" in2="g" operator="atop" />
+      </filter>
       <symbol id="mark" viewBox="0 0 64 64">
         <circle cx="32" cy="27" r="11" fill="none" stroke="currentColor" stroke-width="2.4" pathLength="1" />
         <path d="M8 44c6-4 10-4 16 0s10 4 16 0 10-4 16 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="1" />
@@ -54,6 +59,7 @@
   <main id="main" tabindex="-1">
     <!-- @include hero -->
     <div class="sheet">
+      <!-- @include welcome -->
       <!-- @include promise -->
       <!-- @include island -->
       <!-- @include habitats -->
@@ -75,7 +81,7 @@
   <!-- @include footer -->
   <!-- @include overlays -->
 
-  <div class="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-disc"><b></b></span></div>
+  <div class="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-label"><b></b></span></div>
   <p class="sr-only" aria-live="polite" id="announcer"></p>
 
   <script type="module" src="/src/main.ts"></script>
