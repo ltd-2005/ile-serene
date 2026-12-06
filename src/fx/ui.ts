@@ -1,5 +1,6 @@
 import { $, $$, env, gsap, ScrollTrigger, scrollToTarget, stopScroll, resumeScroll, trapFocus, announce, lerp } from './env';
 import { phFrom, hydrate } from './media';
+import { initComet } from './comet';
 
 /* ---------- theme ---------- */
 export function initTheme() {
@@ -158,6 +159,7 @@ export function initCursor() {
   });
   document.addEventListener('pointerleave', () => gsap.to(c, { autoAlpha: 0, duration: 0.2 }));
   document.addEventListener('pointerenter', () => gsap.to(c, { autoAlpha: 1, duration: 0.2 }));
+  initComet(c, pos);
 }
 
 /* ---------- magnetic buttons with a fill that grows from the entry point ---------- */
