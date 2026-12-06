@@ -116,6 +116,9 @@ export function initHero() {
     hero.addEventListener('pointerleave', () => { wins.forEach((w) => { w.tx = 0; w.ty = 0; }); wake(); });
   }
 
+  /* ---------- headline letters shy away from the pointer and spring back ---------- */
+  if (env.finePointer && !env.reduced) letterPush(hero, $('.hero-title', hero)!, () => st.p < 0.4);
+
   /* ---------- intro: lines rise, the pills open the words apart, the window rises ---------- */
   const fades = $$('.hero-lead, .hero-actions, .hero-tags', hero);
   if (!env.reduced) {
@@ -134,4 +137,85 @@ export function initHero() {
       .to(st, { open: 1, duration: 1.6, ease: 'architect', onUpdate: () => { measure(); apply(); } }, 0.5);
   };
   return { intro };
+}
+
+/**
+ * Splits the headline's words into letters (the pills and the dot stay as they are) and pushes each letter
+ * away from the pointer with a little tilt; letters spring back when it leaves. Transforms only, no layout shift.
+ */
+function letterPush(hero: HTMLElement, title: HTMLElement, live: () => boolean) {
+  title.setAttribute('aria-label', (title.textContent || '').replace(/\s+/g, ' ').trim());
+  const letters: HTMLElement[] = [];
+  $$<HTMLElement>('.line > span', title).forEach((line) => {
+    [...line.childNodes].forEach((n) => {
+      if (n.nodeType !== Node.TEXT_NODE || !n.textContent?.trim()) return;
+      // one run per text node keeps it a single flex item, so spacing and wrapping match the plain text
+      const run = document.createElement('span');
+      run.className = 'hl-run';
+      run.setAttribute('aria-hidden', 'true');
+      n.textContent.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { run.append(' '); return; }
+        const word = document.createElement('span');
+        word.className = 'hl-word';
+        for (const ch of part) {
+          const l = document.createElement('span');
+          l.className = 'hl';
+          l.textContent = ch;
+          word.append(l);
+          letters.push(l);
+        }
+        run.append(word);
+      });
+      line.replaceChild(run, n);
+    });
+  });
+
+  type L = { el: HTMLElement; x: number; y: number; on: boolean; qx: (v: number) => void; qy: (v: number) => void; qr: (v: number) => void };
+  const spring = { duration: 0.9, ease: 'elastic.out(1, 0.42)' };
+  const ls: L[] = letters.map((el) => ({
+    el, x: 0, y: 0, on: false,
+    qx: gsap.quickTo(el, 'x', spring), qy: gsap.quickTo(el, 'y', spring), qr: gsap.quickTo(el, 'rotation', spring),
+  }));
+
+  // letter centres relative to the title, measured without the current push
+  let fs = 100;
+  const measure = () => {
+    const t = title.getBoundingClientRect();
+    fs = parseFloat(getComputedStyle(title).fontSize) || 100;
+    for (const l of ls) {
+      const r = l.el.getBoundingClientRect();
+      const tx = Number(gsap.getProperty(l.el, 'x')) || 0, ty = Number(gsap.getProperty(l.el, 'y')) || 0;
+      l.x = r.left + r.width / 2 - tx - t.left; l.y = r.top + r.height / 2 - ty - t.top;
+    }
+  };
+  let dirty = true;
+  new ResizeObserver(() => (dirty = true)).observe(title);
+  document.fonts?.ready.then(() => (dirty = true));
+  hero.addEventListener('pointerenter', () => (dirty = true));
+  setTimeout(() => (dirty = true), 3200); // after the intro has settled the lines
+
+  let px = 0, py = 0, queued = false;
+  const frame = () => {
+    queued = false;
+    if (!live()) return release();
+    if (dirty) { measure(); dirty = false; }
+    const t = title.getBoundingClientRect();
+    const R = fs * 1.1, push = fs * 0.3;
+    for (const l of ls) {
+      const dx = l.x + t.left - px, dy = l.y + t.top - py;
+      const d = Math.hypot(dx, dy);
+      if (d < R) {
+        const f = (1 - d / R) ** 2, k = d > 0.01 ? 1 / d : 0;
+        l.qx(dx * k * f * push); l.qy(dy * k * f * push); l.qr(dx * k * f * 14);
+        l.on = true;
+      } else if (l.on) { l.qx(0); l.qy(0); l.qr(0); l.on = false; }
+    }
+  };
+  const release = () => { for (const l of ls) if (l.on) { l.qx(0); l.qy(0); l.qr(0); l.on = false; } };
+  hero.addEventListener('pointermove', (e) => {
+    px = e.clientX; py = e.clientY;
+    if (!queued) { queued = true; requestAnimationFrame(frame); }
+  }, { passive: true });
+  hero.addEventListener('pointerleave', release);
 }
