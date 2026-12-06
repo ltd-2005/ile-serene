@@ -38,7 +38,7 @@ export function initTypewriter() {
     const words = el.dataset.type!.split('|');
     const caret = el.nextElementSibling as HTMLElement | null;
     if (env.reduced) { el.textContent = words[0]; return; }
-    let i = 0, n = words[0].length, del = false, on = false, t = 0;
+    let i = 0, n = words[0].length, del = false, on = false, t = 0, wrapped = false, finished = false;
     const tick = () => {
       if (!on) return;
       const w = words[i];
@@ -46,18 +46,24 @@ export function initTypewriter() {
         n++;
         el.textContent = w.slice(0, n);
         caret?.classList.add('is-typing');
-        if (n >= w.length) { del = true; caret?.classList.remove('is-typing'); t = window.setTimeout(tick, 1900); return; }
+        if (n >= w.length) {
+          caret?.classList.remove('is-typing');
+          // one pass through the phrases, then it rests on the first one for good
+          if (wrapped && i === 0) { on = false; finished = true; return; }
+          del = true; t = window.setTimeout(tick, 1900); return;
+        }
         t = window.setTimeout(tick, 52 + Math.random() * 46);
       } else {
         n--;
         el.textContent = w.slice(0, Math.max(0, n));
         caret?.classList.add('is-typing');
-        if (n <= 0) { del = false; i = (i + 1) % words.length; caret?.classList.remove('is-typing'); t = window.setTimeout(tick, 380); return; }
+        if (n <= 0) { del = false; i = (i + 1) % words.length; if (i === 0) wrapped = true; caret?.classList.remove('is-typing'); t = window.setTimeout(tick, 380); return; }
         t = window.setTimeout(tick, 26);
       }
     };
     // starts on the full first phrase, so the head reads complete before it begins to change
     new IntersectionObserver(([e]) => {
+      if (finished) return;
       on = e.isIntersecting;
       clearTimeout(t);
       if (on) t = window.setTimeout(tick, 1600);
@@ -199,11 +205,11 @@ export function initMap() {
     .fromTo('.m-reef, .m-grass circle, .m-mangrove', { opacity: 0 }, { opacity: 1, duration: 1, stagger: 0.03, ease: 'quiet' }, 1.4)
     .fromTo(spots, { scale: 0 }, { scale: 1, duration: 0.8, stagger: 0.05, ease: 'back.out(2)' }, 1.6);
 
-  // a walker dot follows the main trail from the jetty to the beach, on a loop
+  // a walker dot follows the main trail from the jetty to the beach once, then rests there
   const walker = $<SVGPathElement>('.m-walker')!, dot = $<SVGCircleElement>('.m-dot')!;
   const len = walker.getTotalLength();
   const o = { t: 0 };
-  gsap.to(o, { t: 1, duration: 14, ease: 'none', repeat: -1, delay: 3, onUpdate: () => {
+  gsap.to(o, { t: 1, duration: 14, ease: 'none', delay: 3, onUpdate: () => {
     const p = walker.getPointAtLength(o.t * len);
     dot.setAttribute('cx', String(p.x)); dot.setAttribute('cy', String(p.y));
   }, scrollTrigger: { trigger: map, start: 'top bottom', end: 'bottom top', toggleActions: 'play pause resume pause' } });
