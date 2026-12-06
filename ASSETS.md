@@ -12,8 +12,8 @@ The site uses exactly 50 photos and films. Several shots appear in more than one
 
 | # | File name | Caption on the page | What to shoot | Shape | Used in |
 |---|---|---|---|---|---|
-| 1- | `01-hero-dawn.mp4` | Hero film | Looping 10-20 s film at dawn from a high point on the island: sky, calm sea and the far islands of Praslin and La Digue. Locked-off camera, no foreground hill, no people. | 16:9 film | Hero |
-| 2- | `02-hero-ridge.webp` | Hero foreground | The ridge of Morne Sérène with Kaz Morne, palms and granite boulders, cut out on a transparent sky. Same camera position and framing as shot 1. | 16:9, transparent sky | Hero |
+| 1- | `01-hero-dawn.mp4` | Hero film | Đạt's film: a slow drone drift over Anse Torti at first light, granite boulders and palms on the right, calm turquoise water. Looped, no audio, lightly compressed (H.264 CRF 21). The two pill windows in the headline are live crops of this same film. | 16:9 film | Hero (film window and both headline pills) |
+| 2- | `02-hero-ridge.webp` | Kaz Morne on the ridge | The ridge of Morne Sérène with Kaz Morne, palms and granite boulders on a transparent sky. No longer layered over the film; it now sits on a dusk gradient inside the first photo card. | 16:9, transparent sky | Welcome (first photo card) |
 | 3- | `03-hatchlings.jpg` | Hatchlings running to the sea | Hawksbill hatchlings crossing pale wet sand toward small waves. Low angle at sand level, soft morning light. | 3:2 | Opening, Gallery |
 | 4- | `04-tortoise.jpg` | Tortoise under a takamaka | An Aldabra giant tortoise resting in dappled shade under a takamaka tree on the old plantation lawn. | 3:2 | Opening, Species, Gallery |
 | 5- | `05-nest-team.jpg` | Measuring a nest at sunrise | Wide shot of a researcher and two guests kneeling by a roped turtle nest at sunrise, with tape and a clipboard. Seen from behind and to the side, faces not visible, beach and granite filling most of the frame. | 3:2 | Opening, Field team |
@@ -28,7 +28,7 @@ The site uses exactly 50 photos and films. Several shots appear in more than one
 | 14- | `14-anse-torti.jpg` | Anse Torti | Anse Torti: pale sand between rounded pink granite boulders, fresh turtle tracks across it, midday light. No people. | 4:3 | Island map, Habitats, Gallery |
 | 15- | `15-mangrove.jpg` | Mangrove creek at high tide | A narrow mangrove channel at high tide, roots reflected in still water, the bow of a kayak in the foreground. | 4:3 | Island map, Habitats |
 | 16- | `16-baie-lanmer.jpg` | Baie Lanmer from above | Drone view straight down over the seagrass meadow in Baie Lanmer, dark green patches in shallow turquoise water, a turtle visible if possible. | 4:3 | Island map, Habitats |
-| 17- | `17-field-lab.jpg` | Field station lab | The field station wet lab: a bench with a microscope and sample jars, two researchers working, seen from behind and the side. Faces not visible. | 3:2 | Island map, Stay, Days (list and card file), Field team |
+| 17- | `17-field-lab.jpg` | Field station lab | The field station wet lab: a bench with a microscope and sample jars, two researchers working, seen from behind and the side. Faces not visible. | 3:2 | Island map, Stay, Days (list and card file), Field team, Learn (Field Week tab) |
 | 18- | `18-takamaka-forest.jpg` | Takamaka forest | Inside the takamaka forest: tall trunks, native palms and light coming through the canopy. Vertical. | 4:5 | Habitats |
 | 19- | `19-outer-reef.jpg` | Outer reef edge | Underwater at the reef edge: table and branching corals, a hawksbill feeding on a sponge. | 4:5 | Habitats, Days (list and card file) |
 | 20- | `20-glacis.jpg` | Granite glacis under cloud | A bare pink granite slope streaked dark by rain, low cloud above, a white-tailed tropicbird in flight. Vertical. | 4:5 | Habitats |
@@ -50,15 +50,15 @@ The site uses exactly 50 photos and films. Several shots appear in more than one
 | 36- | `36-cabin-porch.jpg` | Field Cabin porch | A simple timber Field Cabin with a hammock on the porch and the forest behind. No people. | 4:3 | Stay |
 | 37- | `37-cabin-desk.jpg` | Field Cabin desk | Inside a Field Cabin: desk under the window, a work lamp, field guides and a bunk. No people. | 3:2 | Stay |
 | 38- | `38-survey-divers.jpg` | Reef survey divers | Two divers seen from above as they swim a survey line over coral with slates. Bodies small in the frame, faces hidden by masks and angle. | 4:5 | Gallery |
-| 39- | `39-quadrats.jpg` | Seagrass survey at low tide | Wide shot of two or three guests wading across the seagrass at low tide with white quadrat frames and slates, seen from behind. | 3:2 | Days (list and card file), Field team |
+| 39- | `39-quadrats.jpg` | Seagrass survey at low tide | Wide shot of two or three guests wading across the seagrass at low tide with white quadrat frames and slates, seen from behind. | 3:2 | Days (list and card file), Field team, Learn (Research Residency tab) |
 | 40- | `40-tortoise-weigh.jpg` | Tortoise weigh-in | Wide shot of the keeper and a guest coaxing a giant tortoise onto a low platform scale at La Plaine. People turned away from the camera, the tortoise is the subject. | 3:2 | Days (list and card file), Field team |
 | 41- | `41-parrotfish-cocoon.jpg` | Parrotfish asleep | Night, underwater: a parrotfish asleep inside its mucus cocoon in a coral crevice, lit by one torch. | 3:2 | Field team |
 | 42- | `42-reef-2011.jpg` | East reef rubble, 2011 | Underwater, wide: grey dead coral rubble on the east reef, few fish. Archive look. | 16:9 | Reef |
 | 43- | `43-reef-2026.jpg` | The same reef, 2026 | Underwater, wide, from the same spot as shot 42: dense living coral with schools of fish. | 16:9 | Reef, Gallery |
 | 44- | `44-kari-zourit.jpg` | Octopus curry | Overhead: kari zourit, octopus in coconut curry, in a clay bowl with rice and a cinnamon leaf, on a dark wooden table. | 3:4 | Eat and rest |
-| 45- | `45-young-rangers.jpg` | Young rangers at a rock pool | Two children and a guide crouched over a rock pool with a net and a field notebook, seen from behind. No faces. | 4:5 | Days (list and card file) |
+| 45- | `45-young-rangers.jpg` | Young rangers at a rock pool | Two children and a guide crouched over a rock pool with a net and a field notebook, seen from behind. No faces. | 4:5 | Days (list and card file), Learn (Young Rangers tab) |
 | 46- | `46-schooner.jpg` | Schooner at golden hour | The 15 m wooden schooner Sérène II under sail at golden hour, the hills of Praslin behind. Any people on deck are tiny silhouettes. | 3:2 | Days (list and card file), Gallery |
-| 47- | `47-notebook.jpg` | Field notebook | An open field notebook with pencil sketches of shells and a few real shells on the page, on a weathered table. | 4:5 | Gallery |
+| 47- | `47-notebook.jpg` | Field notebook | An open field notebook with pencil sketches of shells and a few real shells on the page, on a weathered table. | 4:5 | Gallery, Learn (School Weeks tab) |
 | 48- | `48-monsoon-rain.jpg` | Monsoon rain over the reef | A wall of rain sweeping across the lagoon in the north-west monsoon, light breaking through behind it. | 3:4 | Gallery |
-| 49- | `49-night-sky.jpg` | Night sky over the jetty | The Milky Way over the jetty with one moored boat and a single light. | 3:2 | Gallery |
+| 49- | `49-night-sky.jpg` | Night sky over the jetty | The Milky Way over the jetty with one moored boat and a single light. | 3:2 | Gallery, Eat and rest (parting text picture) |
 | 50- | `50-blacktip.jpg` | Blacktip in the shallows | A young blacktip reef shark in ankle-deep water over white sand, seen from above. | 1:1 | Gallery |

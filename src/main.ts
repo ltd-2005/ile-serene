@@ -1,20 +1,16 @@
-import '@fontsource-variable/anybody/standard.css';
-import '@fontsource/be-vietnam-pro/latin-300.css';
-import '@fontsource/be-vietnam-pro/latin-400.css';
-import '@fontsource/be-vietnam-pro/latin-500.css';
-import '@fontsource/be-vietnam-pro/latin-600.css';
-import '@fontsource-variable/jetbrains-mono/wght.css';
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/outfit/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/sections.css';
 
-import { env, startScroll, ScrollTrigger } from './fx/env';
+import { env, startScroll, ScrollTrigger, watchLayout, queueRefresh } from './fx/env';
 import { initMedia } from './fx/media';
 import { initHero } from './fx/hero';
 import { runIntro } from './fx/intro';
 import { splitHeads, standardReveals, photoReveals, counters, scrubWords } from './fx/reveals';
 import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt, initDrawer, initLightbox } from './fx/ui';
-import { initMap, initHabitats, initSpecies, initMarquee, initStack, initDays, initTimeline, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initCardFile, initHandoff } from './fx/sections';
+import { initTrails, initTypewriter, initTabs, initParting, initMap, initHabitats, initSpecies, initMarquee, initStack, initDays, initTimeline, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initHandoff } from './fx/sections';
 import { initForms } from './fx/forms';
 
 const root = document.documentElement;
@@ -43,13 +39,16 @@ fontsIn.then(() => {
   photoReveals();
   counters();
   scrubWords();
+  initTrails();
+  initTypewriter();
+  initTabs();
+  initParting();
   initMap();
   initHabitats();
   initSpecies();
   initMarquee();
   initStack();
   initDays();
-  initCardFile();
   initTimeline();
   initReef();
   initHandoff();
@@ -61,6 +60,9 @@ fontsIn.then(() => {
   initFooter();
   ScrollTrigger.sort();
   ScrollTrigger.refresh();
+  watchLayout();
 });
 runIntro(() => hero.intro());
-window.addEventListener('load', () => ScrollTrigger.refresh());
+window.addEventListener('load', () => queueRefresh(120));
+// fonts that arrive after the 2.5 s cap change line breaks: measure again once they are in
+document.fonts?.addEventListener?.('loadingdone', () => queueRefresh());

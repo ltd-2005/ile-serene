@@ -51,11 +51,13 @@ export function initNav() {
 
   // hide on fast scroll down, return on up; frost after leaving the hero
   let lastY = 0;
+  const sheet = $('.sheet');
   ScrollTrigger.create({
     start: 0, end: 'max',
     onUpdate: (self) => {
       const y = self.scroll();
-      const hero = window.innerHeight * 0.85;
+      // the header frosts once the page sheet (everything after the hero film) reaches it
+      const hero = sheet ? sheet.offsetTop : window.innerHeight * 0.85;
       header.classList.toggle('is-solid', y > hero - 72);
       const v = self.getVelocity();
       if (y > hero && v > 300) header.classList.add('is-hidden');
@@ -131,14 +133,18 @@ export function initMenu() {
 export function initCursor() {
   if (!env.finePointer || env.reduced) return;
   document.documentElement.classList.add('has-cursor');
-  const c = $('.cursor')!, dot = $('.cursor-dot', c)!, disc = $('.cursor-disc', c)!, label = $('b', disc)!;
+  const c = $('.cursor')!, dot = $('.cursor-dot', c)!, tag = $('.cursor-label', c)!, label = $('b', tag)!;
   const pos = { x: innerWidth / 2, y: innerHeight / 2 }, at = { ...pos };
   const setD = gsap.quickSetter(dot, 'css') as (v: object) => void;
-  const setC = gsap.quickSetter(disc, 'css') as (v: object) => void;
-  window.addEventListener('pointermove', (e) => { pos.x = e.clientX; pos.y = e.clientY; }, { passive: true });
+  const setT = gsap.quickSetter(tag, 'css') as (v: object) => void;
+  let moved = true;
+  window.addEventListener('pointermove', (e) => { pos.x = e.clientX; pos.y = e.clientY; moved = true; }, { passive: true });
   gsap.ticker.add(() => {
-    at.x = lerp(at.x, pos.x, 0.32); at.y = lerp(at.y, pos.y, 0.32);
-    setD({ x: pos.x, y: pos.y }); setC({ x: at.x, y: at.y });
+    const dx = pos.x - at.x, dy = pos.y - at.y;
+    if (!moved && Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) return;
+    moved = false;
+    at.x += dx * 0.28; at.y += dy * 0.28;
+    setD({ x: pos.x, y: pos.y }); setT({ x: at.x, y: at.y });
   });
   document.addEventListener('pointerover', (e) => {
     const t = e.target as HTMLElement;

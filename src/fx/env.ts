@@ -54,6 +54,50 @@ export function scrollToTarget(target: string | HTMLElement | number, offset = 0
   }
 }
 
+/**
+ * Layout watcher. Pinned scenes start where ScrollTrigger measured them, so any later change in page height
+ * (late fonts, a filter that hides cards, an opened answer, a form that collapses) leaves every pin below it
+ * starting too early. Instead of refreshing at once, mid-animation, we wait until the page height has been
+ * still for a moment and refresh once. Call queueRefresh() after a deliberate layout change.
+ */
+let refreshTimer = 0, lastH = 0, lastMove = 0, watching = false;
+export function queueRefresh(delay = 260) {
+  clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(() => {
+    const h = document.documentElement.scrollHeight;
+    // wait for transitions (Flip, height tweens) to settle: if the height is still moving, try again
+    if (Math.abs(h - lastH) > 1 && performance.now() - lastMove < delay) { queueRefresh(delay); return; }
+    ScrollTrigger.refresh();
+    lastH = document.documentElement.scrollHeight;
+  }, delay);
+}
+export function watchLayout() {
+  if (watching) return;
+  watching = true;
+  lastH = document.documentElement.scrollHeight;
+  const main = document.querySelector('main') || document.body;
+  new ResizeObserver(() => {
+    const h = document.documentElement.scrollHeight;
+    if (Math.abs(h - lastH) <= 1) return;
+    lastMove = performance.now();
+    lastH = h;
+    queueRefresh();
+  }).observe(main);
+  ScrollTrigger.addEventListener('refresh', () => { lastH = document.documentElement.scrollHeight; guardPins(); });
+  guardPins();
+}
+
+/** A pinned element is position: fixed while active. If its spacer is off screen it must not paint at all,
+    whatever ScrollTrigger believes, so a stale measurement can never lay one scene over another. */
+const guarded = new WeakSet<Element>();
+const pinIO = typeof IntersectionObserver !== 'undefined'
+  ? new IntersectionObserver((entries) => entries.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '2px 0px' })
+  : null;
+function guardPins() {
+  if (!pinIO) return;
+  document.querySelectorAll('.pin-spacer').forEach((sp) => { if (!guarded.has(sp)) { guarded.add(sp); pinIO.observe(sp); } });
+}
+
 export const stopScroll = () => lenis?.stop();
 export const resumeScroll = () => lenis?.start();
 
