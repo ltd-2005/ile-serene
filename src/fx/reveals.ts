@@ -1,21 +1,60 @@
-import { $, $$, env, gsap, ScrollTrigger, SplitText } from './env';
+import { $, $$, env, gsap, ScrollTrigger } from './env';
 
-/** Section heads: masked lines rise from a slight skew, then the <em> inks to the accent. */
+/**
+ * Section heads type on: one pass of a caret across the whole head, the <em> part included, so a two-color
+ * head ("Fill the days, <em>or don't</em>") is a single animation with one timing. Letters are laid out from
+ * the start (only their opacity changes), so the head holds its full size and nothing shifts while it types.
+ * Screen readers get the plain text once; the letter spans are hidden from them.
+ */
 export function splitHeads() {
   const heads = $$<HTMLElement>('[data-split]');
   heads.forEach((h) => {
     if (env.reduced) { h.classList.add('is-split'); return; }
-    const split = SplitText.create(h, { type: 'lines', mask: 'lines', linesClass: 'split-line', aria: 'auto', autoSplit: true,
-      onSplit(self) {
-        h.classList.add('is-split');
-        self.masks?.forEach((m: Element) => m.classList.add('split-mask'));
-        const ems = $$('em', h);
-        gsap.set(ems, { color: 'var(--head)' });
-        return gsap.timeline({ scrollTrigger: { trigger: h, start: 'top 86%', once: true } })
-          .from(self.lines, { yPercent: 112, skewY: 5, duration: 1.15, stagger: 0.08, ease: 'settle' })
-          .to(ems, { color: 'var(--head-soft)', duration: 0.9, ease: 'quiet' }, 0.55);
-      } });
-    void split;
+    const label = (h.textContent || '').replace(/\s+/g, ' ').trim();
+    const shown = document.createElement('span');
+    shown.className = 'type-on';
+    shown.setAttribute('aria-hidden', 'true');
+    shown.append(...Array.from(h.childNodes));
+    const chars: HTMLElement[] = [];
+    const walk = (node: Node) => {
+      for (const n of Array.from(node.childNodes)) {
+        if (n.nodeType === 1) { walk(n); continue; }
+        if (n.nodeType !== 3) continue;
+        const frag = document.createDocumentFragment();
+        (n.textContent || '').split(/(\s+)/).forEach((t) => {
+          if (!t) return;
+          if (/^\s+$/.test(t)) { frag.append(t); return; }
+          // letters sit inside a no-wrap word, so lines break where they would without the effect
+          const w = document.createElement('span'); w.className = 'tw-w';
+          for (const ch of Array.from(t)) { const c = document.createElement('span'); c.className = 'tc'; c.textContent = ch; w.append(c); chars.push(c); }
+          frag.append(w);
+        });
+        n.replaceWith(frag);
+      }
+    };
+    walk(shown);
+    const sr = document.createElement('span');
+    sr.className = 'sr-only';
+    sr.textContent = label;
+    h.append(sr, shown);
+    h.classList.add('is-split', 'is-typing');
+
+    const N = chars.length;
+    const st = { n: 0 };
+    let shownN = 0;
+    const paint = () => {
+      const k = Math.min(N, Math.floor(st.n));
+      if (k === shownN) return;
+      for (let i = shownN; i < k; i++) chars[i].classList.add('on');
+      chars[shownN - 1]?.classList.remove('is-caret');
+      chars[k - 1]?.classList.add('is-caret');
+      shownN = k;
+    };
+    gsap.to(st, {
+      n: N, duration: Math.min(1.7, Math.max(0.8, N * 0.034)), ease: 'none', onUpdate: paint,
+      onComplete: () => { paint(); h.classList.add('is-typed'); },
+      scrollTrigger: { trigger: h, start: 'top 86%', once: true },
+    });
   });
 }
 

@@ -91,8 +91,8 @@ export function initTabs() {
       gsap.fromTo(pics[i], { clipPath: dir > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)' }, { clipPath: 'inset(0% 0 0% 0)', duration: 0.85, ease: 'architect', overwrite: true, onComplete: () => { pics[prev].classList.remove('was-on'); gsap.set(pics[i], { clearProps: 'clipPath' }); } });
       gsap.fromTo($('img', pics[i]) || pics[i], { scale: 1.12 }, { scale: 1, duration: 1.2, ease: 'settle' });
       // title and text: old lines leave upward, new ones arrive from below
-      gsap.to($$('.pt-title > *, .pt-text, .pt-dl', op), { yPercent: -40 * dir, autoAlpha: 0, duration: 0.3, stagger: 0.03, ease: 'quiet', overwrite: true, onComplete: () => { if (cur !== prev) { op.hidden = true; op.classList.remove('is-on'); } } });
-      gsap.fromTo($$('.pt-title > *, .pt-text, .pt-dl', np), { yPercent: 50 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.7, stagger: 0.05, ease: 'settle', delay: 0.12, overwrite: true });
+      gsap.to($$('.pt-title, .pt-text, .pt-dl', op), { yPercent: -40 * dir, autoAlpha: 0, duration: 0.3, stagger: 0.03, ease: 'quiet', overwrite: true, onComplete: () => { if (cur !== prev) { op.hidden = true; op.classList.remove('is-on'); } } });
+      gsap.fromTo($$('.pt-title, .pt-text, .pt-dl', np), { yPercent: 50 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.7, stagger: 0.05, ease: 'settle', delay: 0.12, overwrite: true });
     };
     tabs.forEach((t, k) => {
       t.addEventListener('click', () => go(k));

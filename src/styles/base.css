@@ -53,8 +53,13 @@ em, i, cite, dfn, var, address { font-style: normal; }
 .ul { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size var(--d2) var(--e-settle); }
 .ul:hover { background-size: 0 1px; background-position: 100% 100%; }
 
-/* masked split lines (SplitText adds .split-line wrappers) */
-.split-mask { padding-bottom: 0.12em; margin-bottom: -0.12em; }
+/* section heads type on as one pass (reveals.ts): letters keep their place and only fade in, the caret is the
+   last letter's ::after and takes the color of the part it is typing; it blinks twice at the end, then fades */
+.tw-w { white-space: nowrap; }
+.is-typing .tc { position: relative; opacity: 0; transition: opacity 0.16s var(--e-quiet); }
+.is-typing .tc.on { opacity: 1; }
+.is-typing .tc.is-caret::after { content: ''; position: absolute; left: 100%; top: 0.14em; bottom: 0.06em; width: 2px; margin-left: 0.04em; background: currentColor; }
+.is-typed .tc.is-caret::after { animation: caret 1s steps(1) 2, caret-out 0.4s ease-out 2s forwards; }
 
 /* ---------- system ----------
    Surfaces: solid fills. Cards and photos 8px with one soft layered shadow; panels 8px flat; tags 6px; buttons, chips and toggles are pills; dots round.
