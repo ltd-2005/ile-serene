@@ -58,7 +58,7 @@ export function initComet(host: HTMLElement, pos: { x: number; y: number }) {
   const head = new Float32Array(N * 3), tip = new Float32Array(N * 3), ring = new Float32Array(N * 3);
   let tHead: RGB = [79, 95, 43], tTip: RGB = [95, 122, 90], tRing: RGB = [246, 243, 236];
   let width = 10; // current head width, eased toward the cursor state
-  let drawn = false, awake = true, seen = false, dirty = true, lastSample = 0;
+  let drawn = false, awake = true, seen = false, dirty = true, lastSample = 0, lastKey = '';
 
   const fill = (arr: Float32Array, c: RGB) => { for (let i = 0; i < N; i++) arr.set(c, i * 3); };
   const snap = () => { px.fill(pos.x); py.fill(pos.y); };
@@ -73,8 +73,12 @@ export function initComet(host: HTMLElement, pos: { x: number; y: number }) {
     tHead = parse(accent, tHead);
     tTip = parse(cs.getPropertyValue('--lagoon'), tTip);
     tRing = parse(bg, tRing);
+    // write only on a real change: a custom property write restyles the cursor every time, even with the same value
+    const ink = cs.getPropertyValue('--accent-ink').trim(), key = `${accent}|${ink}|${bg}`;
+    if (key === lastKey) return;
+    lastKey = key;
     host.style.setProperty('--accent', accent.trim());
-    host.style.setProperty('--accent-ink', cs.getPropertyValue('--accent-ink').trim());
+    host.style.setProperty('--accent-ink', ink);
     host.style.setProperty('--bg', bg.trim());
   };
 

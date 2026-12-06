@@ -4,7 +4,7 @@
 .hero { position: relative; height: calc(100vh + var(--hero-run)); height: calc(100dvh + var(--hero-run)); background: var(--bg); color: var(--head); }
 .hero-stage { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; isolation: isolate; }
 .hero-pic { --wt: 62%; --ws: var(--m); --wb: 24px; --wr: 8px; position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #3a3f46; clip-path: inset(var(--wt) var(--ws) var(--wb) var(--ws) round var(--wr)); will-change: clip-path; }
-.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 58% 60%; transform-origin: 50% 60%; transition: opacity 0.5s var(--e-quiet); }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 58% 60%; transform-origin: 50% 60%; will-change: transform; transition: opacity 0.5s var(--e-quiet); }
 .js .hero-pic:not(.is-in) .hero-photo { opacity: 0; }
 .hero-pic-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(20 22 16 / 0.42), transparent 22%), linear-gradient(0deg, rgb(20 22 16 / 0.35), transparent 30%); opacity: 0; }
 .hero-pic-cap { position: absolute; left: calc(var(--m) + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; letter-spacing: 0.01em; text-transform: none; color: rgb(248 246 239 / 0.86); opacity: 0; }
@@ -136,6 +136,7 @@ main { position: relative; z-index: 2; }
 .deck-cards { display: grid; gap: 16px; }
 .dc { position: relative; overflow: hidden; border-radius: var(--r-panel); aspect-ratio: 16 / 10; background: #151912; color: #f6f3ec; box-shadow: var(--shadow-photo, 0 18px 40px -24px rgb(0 0 0 / 0.5)); }
 .dc-ph { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; transform-origin: 50% 60%; }
+.deck.is-live .dc-ph { will-change: transform; }
 .dc::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgb(12 14 9 / 0.3) 0%, rgb(12 14 9 / 0) 18%, rgb(12 14 9 / 0) 34%, rgb(12 14 9 / 0.5) 56%, rgb(12 14 9 / 0.86) 100%); }
 .dc-dim { position: absolute; inset: 0; z-index: 1; background: rgb(12 14 9); opacity: 0; pointer-events: none; }
 .dc-body { text-shadow: 0 1px 12px rgb(12 14 9 / 0.35); }
@@ -198,7 +199,7 @@ main { position: relative; z-index: 2; }
 .spc-face { position: absolute; inset: 0; overflow: hidden; }
 .spc-front { z-index: 2; color: var(--on-photo); background: var(--b, #2a2f22); isolation: isolate; transition: transform 0.8s var(--e-settle); }
 .spc.is-open .spc-front { transform: translateX(calc(var(--dir) * 101%)); }
-.spc-ph { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; z-index: -2; }
+.spc-ph { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; z-index: -2; will-change: transform; }
 .spc-ph .ph-cap { display: none; }
 .spc-front::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(16 19 11 / 0.78), rgb(16 19 11 / 0.12) 42%, rgb(16 19 11 / 0) 64%); }
 .spc-chip { position: absolute; left: 16px; top: 16px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; padding: 5px 10px 4px; border-radius: var(--r-pill); background: var(--st); color: #262b1e; }
@@ -414,7 +415,7 @@ main { position: relative; z-index: 2; }
 @media (max-width: 767px) { .reef-words { grid-template-columns: 1fr; gap: 46vh; text-align: center; } .rw-l, .rw-r { grid-column: 1; justify-self: center; padding: 0; } }
 .rw { display: block; will-change: transform; }
 .reef-frame { position: absolute; inset: 0; z-index: 1; clip-path: inset(32% 36% 32% 36% round 4px); will-change: clip-path; }
-.reef-layer { position: absolute; inset: 0; transform: scale(1.3); transform-origin: 50% 50%; }
+.reef-layer { position: absolute; inset: 0; transform: scale(1.3); transform-origin: 50% 50%; will-change: transform; }
 .reef-shot { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; opacity: 0; transition: opacity 0.8s var(--e-quiet); }
 .reef-shot.is-on { opacity: 1; }
 .reef-shot .ph-cap { left: auto; right: var(--m); top: 96px; bottom: auto; }
@@ -815,3 +816,14 @@ main { position: relative; z-index: 2; }
   transition: opacity 0.4s var(--e-quiet); }
 .tier.is-tilt:hover::after { opacity: 1; }
 .tier.is-tilt { will-change: transform; }
+
+/* ============ PERF: layers for things that scale every scroll frame ============ */
+/* phones: Newsreader sets the headline on four lines; the fallback serif fits it on three. Hold the four-line
+   height from the start so the copy below never jumps when the font arrives (was 0.07 CLS on slow 4G). */
+@media (max-width: 480px) { .hero-title { min-height: 4.2em; } }
+/* the villa cards shrink under the next one while the stay stack scrubs: on their own layer the scale is a
+   compositor move instead of a repaint of the whole card */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) { .villa-card { will-change: transform; } }
+/* handoff: the frame is a clip on a full-stage picture layer, so growing it never repaints the photo */
+.ho-live .ho-img.is-clip { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; }
+.ho-live .ho-img.is-clip .ho-ph { right: auto; bottom: auto; transform-origin: 50% 50%; will-change: transform; }

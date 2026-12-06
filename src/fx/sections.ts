@@ -1,12 +1,12 @@
 import { $, $$, env, gsap, ScrollTrigger, SplitText, Flip, Draggable, clamp, lerp, announce, scrollToTarget, queueRefresh, lenis } from './env';
-import { phFrom, hydrate, url } from './media';
+import { phFrom, hydrate, url, variant, photoSize } from './media';
 
 /* ================= ISLAND MAP ================= */
 /* ================= HOVER IMAGE HEADLINE: a trail of pictures pops out of the words ================= */
 export function initTrails() {
   if (env.reduced || !env.finePointer) return;
   $$<HTMLElement>('[data-trail]').forEach((head) => {
-    const srcs = head.dataset.trail!.split(',').map((x) => url(x.trim()));
+    const srcs = head.dataset.trail!.split(',').map((x) => url(variant(x.trim(), 240)));
     srcs.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; });
     let k = 0, lx = -1e3, ly = -1e3;
     const live: HTMLElement[] = [];
@@ -285,11 +285,15 @@ export function initDecks() {
       deck.classList.add('is-live');
       const o = { p: 0 };
       let H = frame.offsetHeight;
+      const was: boolean[] = [];
       const render = () => {
         const p = o.p;
         cards.forEach((c, i) => {
           const t = p - i;
           const off = t <= -1 || t >= 1;
+          // a card that was already off and still is needs no writes this frame
+          if (off && was[i] === true) return;
+          was[i] = off;
           c.style.opacity = off ? '0' : '1';
           c.style.pointerEvents = off ? 'none' : '';
           if (off) return;
@@ -315,7 +319,7 @@ export function initDecks() {
         p: n - 1, ease: 'none', onUpdate: () => { render(); mark(Math.round(o.p)); },
         scrollTrigger: {
           trigger: deck, pin: true, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 0.9 * (n - 1))}`, scrub: true, invalidateOnRefresh: true,
-          onRefresh: () => { H = frame.offsetHeight; render(); },
+          onRefresh: () => { H = frame.offsetHeight; was.length = 0; render(); },
         },
       });
       st = tw.scrollTrigger!;
@@ -989,13 +993,26 @@ export function initHandoff() {
     const M = 8;
     let W = 0, H = 0, S = { x: 0, y: 0, w: 0, h: 0 };
     const o = { p: 0 };
+    // The picture layer always covers the whole stage and never changes size, so it is painted once. The growing
+    // frame is a clip-path on it, and the photo inside is moved and scaled so it covers the frame exactly as it
+    // would at that size (object-fit: cover), zoomed 1.16 -> 1 from the frame's bottom edge. Only clip and
+    // transform change per frame: no layout, no repaint of the photo.
+    img.classList.add('is-clip');
+    const name = (ph.dataset.img || '').split('/').pop() || '';
+    const [iw, ih] = photoSize(name) || [3, 2];
+    const cover = (bw: number, bh: number) => Math.max(bw / iw, (bh * 1.12) / ih); // the img is 112% tall for the drift
+    let last = '';
     const render = () => {
       const a = ease(clamp(o.p / 0.82, 0, 1));
       const c = clamp((o.p - 0.82) / 0.18, 0, 1);
       const m = M * (1 - c), rad = 6 * (1 - c);
       const x = lerp(S.x, m, a), y = lerp(S.y, m, a), w = lerp(S.w, W - 2 * m, a), h = lerp(S.h, H - 2 * m, a);
-      Object.assign(img.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${rad}px` });
-      ph.style.transform = `scale(${1.16 - 0.16 * a})`;
+      const z = 1.16 - 0.16 * a, k = (cover(w, h) / cover(W, H)) * z;
+      const clip = `inset(${y.toFixed(1)}px ${(W - x - w).toFixed(1)}px ${(H - y - h).toFixed(1)}px ${x.toFixed(1)}px round ${rad.toFixed(1)}px)`;
+      if (clip === last) return;
+      last = clip;
+      img.style.clipPath = clip;
+      ph.style.transform = `translate3d(${(x + w / 2 - W / 2).toFixed(1)}px, ${(y + h - (z * h) / 2 - H / 2).toFixed(1)}px, 0) scale(${k.toFixed(4)})`;
       light.style.opacity = String(1 - a);
       light.style.visibility = a >= 1 ? 'hidden' : '';
     };
@@ -1003,6 +1020,11 @@ export function initHandoff() {
       const r = stage.getBoundingClientRect(), s = slot.getBoundingClientRect();
       W = r.width; H = r.height;
       S = { x: s.left - r.left, y: s.top - r.top, w: s.width, h: s.height };
+      // the photo's box takes the photo's own shape, just big enough to cover the stage, so nothing inside it is
+      // cropped: the clip alone decides what shows, and any frame can be covered by moving and scaling the box
+      const c = cover(W, H), bw = iw * c, bh = (ih * c) / 1.12;
+      Object.assign(ph.style, { width: `${bw.toFixed(1)}px`, height: `${bh.toFixed(1)}px`, left: `${((W - bw) / 2).toFixed(1)}px`, top: `${((H - bh) / 2).toFixed(1)}px` });
+      last = '';
       render();
     };
     measure();
@@ -1013,8 +1035,9 @@ export function initHandoff() {
     });
     return () => {
       sec.classList.remove('ho-live');
+      img.classList.remove('is-clip');
       [img, light].forEach((el) => el.removeAttribute('style'));
-      ph.style.transform = '';
+      Object.assign(ph.style, { transform: '', width: '', height: '', left: '', top: '' });
     };
   });
 }
