@@ -466,15 +466,15 @@ export function initStack() {
   });
 }
 
-/* ================= DAYS: programme board (filters, card file, detail panel) ================= */
+/* ================= DAYS: programme board (filters, photo slats, detail panel) ================= */
 const CAT: Record<string, string> = { sea: 'Sea', forest: 'Land', learn: 'Learn', rest: 'Rest' };
 export function initDays() {
   const list = $('[data-exp-list]');
-  const cf = $('[data-cfile]');
+  const cf = $('[data-slats]');
   if (!list || !cf) return;
   const rows = $$<HTMLElement>('.exp', list);
-  const slots = $$<HTMLElement>('.cf-slot', cf);
-  const hits = slots.map((s) => $<HTMLButtonElement>('.cf-hit', s)!);
+  const slots = $$<HTMLElement>('.slat', cf);
+  const hits = slots.map((s) => $<HTMLButtonElement>('.slat-hit', s)!);
   const chips = $$<HTMLButtonElement>('.chip');
   const dp = $('[data-dp]')!;
   const f = (k: string) => $('[data-dp-' + k + ']', dp)!;
@@ -506,50 +506,54 @@ export function initDays() {
   };
   fill(0, false);
 
-  /* ---- card lift ---- */
-  const LIFT = [44, 15, 5];
-  let up = -1;
+  /* ---- slats: the one under the pointer opens wide, otherwise the pinned one, otherwise the first shown ---- */
+  let hover = -1;
   const visible = () => slots.filter((s) => !s.classList.contains('is-out'));
-  const lift = (n: number) => {
-    if (n === up) return;
-    up = n;
-    const vis = visible();
-    const at = n < 0 ? -1 : vis.indexOf(slots[n]);
-    slots.forEach((s, i) => {
-      const k = vis.indexOf(s);
-      const d = at < 0 || k < 0 ? 99 : Math.abs(k - at);
-      s.style.setProperty('--lift', String(LIFT[d] ?? 0));
-      s.classList.toggle('is-up', i === n);
-    });
+  const openIdx = () => (hover >= 0 ? hover : pinned >= 0 ? pinned : slots.indexOf(visible()[0]));
+  const sync = () => {
+    const o = openIdx();
+    slots.forEach((s, i) => s.classList.toggle('is-open', i === o));
+    if (o >= 0) fill(o);
   };
   const pin = (i: number) => {
     pinned = pinned === i ? -1 : i;
     slots.forEach((s, k) => s.classList.toggle('is-pinned', k === pinned));
+    hits.forEach((h, k) => h.setAttribute('aria-pressed', String(k === pinned)));
     dp.classList.toggle('is-locked', pinned >= 0);
+  };
+  // a short delay stops the row from flapping while the pointer sweeps across several slats
+  let hoverT: ReturnType<typeof setTimeout> | undefined;
+  const setHover = (i: number, now = false) => {
+    clearTimeout(hoverT);
+    if (now) { hover = i; sync(); return; }
+    hoverT = setTimeout(() => { hover = i; sync(); }, 70);
   };
   slots.forEach((s, i) => {
     const hit = hits[i];
-    hit.addEventListener('pointerenter', () => { lift(i); if (wide()) fill(i); });
-    hit.addEventListener('focus', () => { lift(i); fill(i); });
-    hit.addEventListener('blur', () => lift(-1));
+    hit.addEventListener('pointerenter', (e) => { if (wide() && e.pointerType !== 'touch') setHover(i); });
+    hit.addEventListener('focus', () => { if (wide()) setHover(i, true); });
+    hit.addEventListener('blur', () => { if (wide()) setHover(-1, true); });
     hit.addEventListener('click', () => {
-      if (wide()) { pin(i); fill(i); return; }
+      if (wide()) { pin(i); setHover(i, true); return; }
       const row = rows[i];
       scrollToTarget(row, -window.innerHeight * 0.3);
       row.classList.remove('is-flash'); void row.offsetWidth; row.classList.add('is-flash');
     });
   });
-  cf.addEventListener('pointerleave', () => { lift(-1); if (pinned >= 0) fill(pinned); });
+  cf.addEventListener('pointerleave', () => setHover(-1));
+  cf.addEventListener('keydown', (e) => {
+    if (!wide() || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    const vis = visible(), at = vis.indexOf(slots[openIdx()]);
+    const next = vis[(at + (e.key === 'ArrowRight' ? 1 : -1) + vis.length) % vis.length];
+    e.preventDefault(); hits[slots.indexOf(next)].focus();
+  });
+  sync();
   const tabs = () => hits.forEach((h, i) => (h.tabIndex = wide() && !slots[i].classList.contains('is-out') ? 0 : -1));
   tabs();
   window.addEventListener('resize', tabs);
 
   /* ---- filters: gooey chips. A picked chip turns solid and melts into the count pill; the cards close up ---- */
-  const restack = () => {
-    const vis = visible();
-    vis.forEach((s, k) => s.style.setProperty('--i', String(k)));
-    cf.style.setProperty('--mid', String((vis.length - 1) / 2));
-  };
+  const restack = () => sync();
   const box = $('[data-chips]')!, goo = $('.gc-goo', box)!, pill = $('[data-gc-pill]', box)!, rest = $('[data-gc-rest]', box)!;
   const clear = $<HTMLButtonElement>('[data-gc-clear]', box)!, num = $('[data-gc-num]', box)!;
   const picked = new Set<string>();
@@ -567,10 +571,10 @@ export function initDays() {
     const state = env.reduced || wide() ? null : Flip.getState(rows);
     rows.forEach((r) => r.classList.toggle('is-hidden', picked.size > 0 && !picked.has(r.dataset.cat!)));
     slots.forEach((s, i) => s.classList.toggle('is-out', rows[i].classList.contains('is-hidden')));
-    restack(); tabs();
+    tabs();
     if (pinned >= 0 && slots[pinned].classList.contains('is-out')) pin(pinned);
-    const first = slots.findIndex((s) => !s.classList.contains('is-out'));
-    if (pinned < 0) fill(first);
+    if (hover >= 0 && slots[hover].classList.contains('is-out')) hover = -1;
+    sync();
     const n = rows.filter((r) => !r.classList.contains('is-hidden')).length;
     roll(n);
     announce(n + ' activities shown');
@@ -619,18 +623,19 @@ export function initDays() {
   restack();
 
   if (env.reduced) return;
-  /* ---- entrance: cards are dealt in from the right, panel rises ---- */
-  cf.classList.add('cf-intro');
-  slots.forEach((s) => s.style.setProperty('--in', '0'));
-  ScrollTrigger.create({
-    trigger: cf, start: 'top 78%', once: true,
-    onEnter: () => {
-      slots.forEach((s, i) => {
-        const o = { v: 0 };
-        gsap.to(o, { v: 1, duration: 1.15, delay: 0.06 * (slots.length - 1 - i), ease: 'settle', onUpdate: () => s.style.setProperty('--in', o.v.toFixed(4)), onComplete: () => { if (i === 0) cf.classList.remove('cf-intro'); } });
-      });
-    },
-  });
+  /* ---- entrance: the slats rise out of the floor one after another, then the first one opens ---- */
+  if (wide()) {
+    const cards = slots.map((s) => $('.slat-card', s)!);
+    gsap.set(cards, { clipPath: 'inset(100% 0% 0% 0% round 8px)' });
+    slots.forEach((s) => s.classList.remove('is-open'));
+    ScrollTrigger.create({
+      trigger: cf, start: 'top 80%', once: true,
+      onEnter: () => {
+        gsap.to(cards, { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 1.1, ease: 'architect', stagger: 0.045, onComplete: () => gsap.set(cards, { clearProps: 'clipPath' }) });
+        gsap.delayedCall(0.55, sync);
+      },
+    });
+  }
   gsap.from([pill, ...$$('.chip', rest), dp], { y: 28, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: dp.parentElement!, start: 'top 70%', once: true } });
   if (!wide()) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
@@ -1030,10 +1035,6 @@ export function initFooter() {
   gsap.from($$('span', mark), { yPercent: 110, rotate: 8, duration: 1.4, stagger: 0.06, ease: 'settle', scrollTrigger: { trigger: mark, start: 'top 98%', once: false, toggleActions: 'play none none reverse' } });
 }
 
-
-/* ================= DAYS: card file of the thirteen activities =================
-   Cards stand in a row like an index drawer. The card under the pointer rises out of the file at once and
-   its neighbours lift a little; the hit areas never move, so a raised card cannot slip out from under the pointer. */
 
 /* ================= HANDOFF: picture grows to full screen, then the dark gallery panel rolls down over it ================= */
 export function initHandoff() {

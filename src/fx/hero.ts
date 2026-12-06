@@ -129,7 +129,7 @@ export function initHero() {
     if (env.reduced) return;
     const tl = gsap.timeline({ defaults: { ease: 'settle' }, onComplete: () => { gsap.set(wins.map((w) => w.el), { clearProps: 'width' }); measure(); apply(); queueRefresh(); } });
     tl.to(lines, { yPercent: 0, autoAlpha: 1, duration: 1.2, stagger: 0.12 }, 0)
-      .to(wins.map((w) => w.el), { width: (i, el: HTMLElement) => `${parseFloat(getComputedStyle(el.closest('.hero-title')!).fontSize) * (innerWidth < 768 ? 1.7 : 2.05)}px`, duration: 1.3, stagger: 0.14, onUpdate: () => { sizeWins(); draw(); } }, 0.35)
+      .to(wins.map((w) => w.el), { width: (i, el: HTMLElement) => `${parseFloat(getComputedStyle(el.closest('.hero-title')!).fontSize) * (innerWidth < 768 ? 1.6 : 1.72)}px`, duration: 1.3, stagger: 0.14, onUpdate: () => { sizeWins(); draw(); } }, 0.35)
       .to(dot, { scale: 1, duration: 0.9, ease: 'back.out(2.4)' }, 0.9)
       .to(fades, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.09 }, 0.7)
       .to(st, { open: 1, duration: 1.6, ease: 'architect', onUpdate: () => { measure(); apply(); } }, 0.5);
