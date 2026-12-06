@@ -309,22 +309,15 @@ main { position: relative; z-index: 2; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--r-pill); --ring: inset 0 0 0 1px var(--line-2); font-weight: 500; font-size: 15px; transition: background-color 0.15s var(--e-quiet), color 0.15s var(--e-quiet); }
 .chip span { font-size: 12px; opacity: 0.65; }
 .chip:hover { background: var(--bg-3); }
-.chip[aria-pressed='true'], .chip.is-solid { background: var(--accent); color: var(--accent-ink); --ring: 0 0 #0000; }
-/* gooey filter chips (Days): a picked chip goes solid, then melts into the count pill */
-.gchips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.gc-goo { display: flex; }
-.gc-goo.is-gooing { filter: url(#goo); }
-.gc-pill { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px 0 20px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); }
-.gc-pill .chip { min-height: 36px; padding: 0 16px; --ring: 0 0 #0000; background: transparent; color: inherit; }
-.gc-pill .chip::after { content: '×'; font-weight: 400; opacity: 0.6; margin-left: 2px; }
-.gc-pill .chip:hover { background: color-mix(in oklab, var(--accent-ink) 12%, transparent); }
-.gc-count { display: inline-flex; align-items: baseline; gap: 6px; padding-right: 12px; font-size: 15px; white-space: nowrap; }
-.gc-num { position: relative; display: inline-block; overflow: hidden; height: 1.3em; line-height: 1.3em; min-width: 1.2em; font-variant-numeric: tabular-nums; font-weight: 600; }
+.chip[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); --ring: 0 0 #0000; }
+/* Days filter: a plain wrapping row of chips; a picked chip fills in light (quick colour fade), the count sits above */
+.gchips { display: grid; gap: 12px; }
+.gc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gc-count { display: flex; align-items: baseline; gap: 6px; font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+.gc-num { position: relative; display: inline-block; overflow: hidden; height: 1.3em; line-height: 1.3em; min-width: 1.2em; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--ink); }
 .gc-num b { display: block; font-weight: inherit; }
 .gc-num b + b { position: absolute; left: 0; top: 0; }
-.gc-unit { opacity: 0.75; }
-.gc-rest { display: contents; }
-.gc-clear { min-height: 44px; padding: 0 6px; font-size: 14px; color: var(--ink-3); }
+.gc-clear { min-height: 44px; padding: 0 8px; font-size: 14px; color: var(--ink-3); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); transition: color 0.18s ease-out; }
 .gc-clear:hover { color: var(--ink); }
 .dp { margin-top: auto; display: grid; gap: 16px; padding: 24px 0 0; border-top: 1px solid var(--line-2); min-height: 280px; align-content: start; }
 .dp-k { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 13px; letter-spacing: 0.01em; text-transform: none; color: var(--accent); }
@@ -516,15 +509,18 @@ main { position: relative; z-index: 2; }
 /* ============ REST (arches) ============ */
 .rest { padding: var(--sec) 0; }
 /* parting text: a paragraph scrolls past a small picture that stays in the middle; each line parts around it */
-.part { position: relative; overflow-x: clip; padding: 18vh 0 22vh; margin-bottom: clamp(48px, 6vw, 96px); }
+/* the picture may slide until its top is 1.2 lines under the last line (end of the text box), so every line closes up again;
+   the section's bottom padding holds the picture's own height */
+.part { --ph: 180px; position: relative; overflow-x: clip; padding: 9vh 0 calc(var(--ph) + 4vh); margin-bottom: clamp(24px, 3vw, 48px); }
 .part-img { position: sticky; top: calc(50vh - 90px); z-index: 1; width: 136px; height: 180px; aspect-ratio: auto; margin: 0 auto -180px; box-shadow: var(--shadow-photo); }
-.part-text { position: relative; z-index: 2; max-width: 23ch; margin: 0 auto; text-align: center; font-family: var(--f-display); font-weight: 360; font-size: clamp(26px, 2.7vw, 44px); line-height: 1.12; letter-spacing: -0.012em; color: var(--head-soft); padding-top: 26vh; }
+.part-text { position: relative; z-index: 2; max-width: 23ch; margin: 0 auto; text-align: center; font-family: var(--f-display); font-weight: 360; font-size: clamp(26px, 2.7vw, 44px); line-height: 1.12; letter-spacing: -0.012em; color: var(--head-soft); padding: calc(var(--ph) + 3vh) 0 1.2em; }
 .part-text b, .part-text .is-b { font-weight: 400; color: var(--head); }
 .part-text .pl, .part-text .pr { display: inline-block; will-change: transform; }
 .reduced .part-img { position: relative; top: auto; margin-bottom: 32px; }
 .reduced .part-text { padding-top: 0; }
+.reduced .part { padding-bottom: 9vh; }
 /* phones: a narrower column and a smaller picture so each half always fits beside the picture on screen */
-@media (max-width: 767px) { .part-img { width: 72px; height: 96px; top: calc(50vh - 48px); margin-bottom: -96px; } .part-text { font-size: clamp(20px, 5.9vw, 23px); max-width: 16ch; } }
+@media (max-width: 767px) { .part { --ph: 96px; } .part-img { width: 72px; height: 96px; top: calc(50vh - 48px); margin-bottom: -96px; } .part-text { font-size: clamp(20px, 5.9vw, 23px); max-width: 16ch; } }
 .rest-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gut); }
 .rest-item { grid-column: 1 / 6; display: grid; gap: 32px; align-content: start; }
 .rest-item-b { grid-column: 7 / 12; margin-top: 18vh; }
