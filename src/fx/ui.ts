@@ -1,6 +1,5 @@
 import { $, $$, env, gsap, ScrollTrigger, scrollToTarget, stopScroll, resumeScroll, trapFocus, announce, lerp } from './env';
 import { phFrom, hydrate } from './media';
-import { initComet } from './comet';
 
 /* ---------- theme ---------- */
 export function initTheme() {
@@ -131,6 +130,10 @@ export function initMenu() {
 }
 
 /* ---------- custom cursor (fine pointers, 1024px and up) ---------- */
+// anything you can click, plus the things that answer the mouse (hero letters, image trail, tilting tiers, cards that
+// lift or swipe): over these the dot grows into a larger ring (see .is-link in base.css)
+const HOT = 'a, button, label, summary, select, [role=tab], [role=button], .hero-title, [data-trail], [data-glow], .tier, .spc, .villa-card, .exp, .q';
+
 export function initCursor() {
   if (!env.finePointer || env.reduced) return;
   document.documentElement.classList.add('has-cursor');
@@ -150,7 +153,7 @@ export function initCursor() {
   document.addEventListener('pointerover', (e) => {
     const t = e.target as HTMLElement;
     const lab = t.closest('[data-cursor]') as HTMLElement | null;
-    const link = t.closest('a, button, label, summary, [role=tab]');
+    const link = t.closest(HOT);
     const text = t.closest('input, textarea');
     c.classList.toggle('is-label', !!lab && !text);
     if (lab) label.textContent = lab.dataset.cursor || '';
@@ -159,7 +162,6 @@ export function initCursor() {
   });
   document.addEventListener('pointerleave', () => gsap.to(c, { autoAlpha: 0, duration: 0.2 }));
   document.addEventListener('pointerenter', () => gsap.to(c, { autoAlpha: 1, duration: 0.2 }));
-  initComet(c, pos);
 }
 
 /* ---------- magnetic buttons with a fill that grows from the entry point ---------- */
