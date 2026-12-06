@@ -163,8 +163,11 @@ dl dt { font-family: var(--f-body); font-size: 13px; font-weight: 500; letter-sp
 .js.fonts-in [data-split].is-split { visibility: visible; }
 .no-split [data-split] { visibility: visible !important; }
 
-/* a pinned scene whose spacer is off screen never paints (see guardPins in env.ts) */
-.pin-spacer[data-off] > * { visibility: hidden !important; }
+/* a pinned scene whose spacer is off screen never paints over another scene (see guardPins in env.ts): hidden when
+   more than a screen away, or when its pin is fixed (stale) while the spacer is off screen. Within a screen it stays
+   visible, so its layers and photos are painted before it scrolls in. */
+.pin-spacer[data-off]:not([data-near]) > *,
+.pin-spacer[data-off][data-stale] > * { visibility: hidden !important; }
 
 /* ---------- cursor ----------
    The two moving parts (.cursor-dot, .cursor-label) are positioned by GSAP on their own transform and never transition it;

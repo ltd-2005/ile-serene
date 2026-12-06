@@ -88,14 +88,31 @@ export function watchLayout() {
 }
 
 /** A pinned element is position: fixed while active. If its spacer is off screen it must not paint at all,
-    whatever ScrollTrigger believes, so a stale measurement can never lay one scene over another. */
+    whatever ScrollTrigger believes, so a stale measurement can never lay one scene over another.
+    A scene more than a screen away is hidden outright. Within a screen it stays visible, so its layers and photos
+    are painted before it scrolls in, unless its pin is fixed while the spacer is off screen (checked each tick
+    with a plain inline-style read, after Lenis and ScrollTrigger have run, for those few spacers only). */
 const guarded = new WeakSet<Element>();
-const pinIO = typeof IntersectionObserver !== 'undefined'
-  ? new IntersectionObserver((entries) => entries.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '2px 0px' })
-  : null;
+const close = new Set<HTMLElement>(); // spacers that are off screen but within a screen of it
+const sync = (sp: HTMLElement) => {
+  if (sp.hasAttribute('data-off') && sp.hasAttribute('data-near')) close.add(sp);
+  else { close.delete(sp); sp.removeAttribute('data-stale'); }
+};
+const io = (attr: string, on: boolean, margin: string) => new IntersectionObserver((entries) => entries.forEach((e) => {
+  const sp = e.target as HTMLElement;
+  sp.toggleAttribute(attr, e.isIntersecting === on);
+  sync(sp);
+}), { rootMargin: margin });
+const hasIO = typeof IntersectionObserver !== 'undefined';
+const pinIO = hasIO ? io('data-off', false, '2px 0px') : null;
+const nearIO = hasIO ? io('data-near', true, '100% 0px') : null;
+let ticking = false;
 function guardPins() {
-  if (!pinIO) return;
-  document.querySelectorAll('.pin-spacer').forEach((sp) => { if (!guarded.has(sp)) { guarded.add(sp); pinIO.observe(sp); } });
+  if (!pinIO || !nearIO) return;
+  document.querySelectorAll('.pin-spacer').forEach((sp) => { if (!guarded.has(sp)) { guarded.add(sp); pinIO.observe(sp); nearIO.observe(sp); } });
+  if (ticking) return;
+  ticking = true;
+  gsap.ticker.add(() => close.forEach((sp) => sp.toggleAttribute('data-stale', (sp.firstElementChild as HTMLElement | null)?.style.position === 'fixed')));
 }
 
 export const stopScroll = () => lenis?.stop();

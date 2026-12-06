@@ -646,34 +646,92 @@ export function initDays() {
   if (!wide()) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
 
-/* ================= REEF: the frame between two words grows to full screen ================= */
+/* ================= REEF: the frame between two words grows to full screen =================
+   Everything the scene needs is ready before it scrolls into view: the photos are decoded by the media queue,
+   the layers are promoted in CSS (and the pin guard lets them paint a screen early), and the first frame of the
+   timeline is written at set-up, so the first scroll inside the pin moves on from exactly what is on screen.
+   Each frame then writes only transform, opacity and the frame's clip, and only the values that changed. */
 export function initReef() {
   const sec = $('[data-reef]');
   if (!sec) return;
   const shots = $$<HTMLElement>('.reef-shot', sec), caps = $$<HTMLElement>('.reef-caps li', sec);
+  let cur = -1;
   const setFrame = (n: number) => {
+    if (n === cur) return;
+    cur = n;
     shots.forEach((s, i) => s.classList.toggle('is-on', i === n));
-    caps.forEach((c, i) => c.classList.toggle('is-on', i === n));
+    caps.forEach((c, i) => c.classList.toggle('is-on', i === n && n > 0));
   };
   if (env.reduced) { setFrame(2); caps.forEach((c) => c.classList.add('is-on')); return; }
+  const frame = $('[data-reef-frame]', sec)!, layer = $('.reef-layer', sec)!;
+  const wl = $('.rw-l', sec)!, wr = $('.rw-r', sec)!, shade = $('.reef-shade', sec)!;
   const mm = gsap.matchMedia();
-  mm.add('(prefers-reduced-motion: no-preference)', () => {
-    const small = window.innerWidth < 768;
-    const o = { p: 0 };
-    const frame = $('[data-reef-frame]', sec)!, layer = $('.reef-layer', sec)!;
+  mm.add({ small: '(max-width: 767px) and (prefers-reduced-motion: no-preference)', wide: '(min-width: 768px) and (prefers-reduced-motion: no-preference)' }, (ctx) => {
+    if (!ctx.conditions) return;
+    const small = !!ctx.conditions.small;
+    if (!small && !ctx.conditions.wide) return;
+    // the same numbers as the resting state in sections.css, so set-up never moves anything
     const insetY = small ? 30 : 32, insetX = small ? 18 : 34;
-    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, pin: '.reef-pin', start: 'top top', end: small ? '+=170%' : '+=260%', scrub: true } });
-    tl.to(o, { p: 1, duration: 1, ease: 'none', onUpdate: () => {
-      const g = Math.pow(Math.min(1, o.p / 0.62), 1.7);
-      frame.style.clipPath = `inset(${insetY * (1 - g)}% ${insetX * (1 - g)}% ${insetY * (1 - g)}% ${insetX * (1 - g)}% round ${4 + (1 - g) * 0}px)`;
-      layer.style.transform = `scale(${1.3 - 0.3 * g})`;
-      gsap.set('.rw-l', small ? { yPercent: -g * 160, autoAlpha: 1 - g } : { xPercent: -g * 120, autoAlpha: 1 - g * 0.9 });
-      gsap.set('.rw-r', small ? { yPercent: g * 160, autoAlpha: 1 - g } : { xPercent: g * 120, autoAlpha: 1 - g * 0.9 });
-      gsap.set('.reef-shade', { opacity: clamp((o.p - 0.55) / 0.15, 0, 1) });
-      setFrame(o.p < 0.6 ? 0 : o.p < 0.8 ? 1 : 2);
-      if (o.p < 0.6) caps.forEach((c) => c.classList.remove('is-on'));
-    } });
-    return () => { frame.style.clipPath = ''; layer.style.transform = ''; };
+    // writes are skipped when a value has not changed (one cache per property)
+    const was = { clipPath: new Map<HTMLElement, string>(), transform: new Map<HTMLElement, string>(), opacity: new Map<HTMLElement, string>() };
+    const put = (el: HTMLElement, prop: keyof typeof was, v: string) => {
+      if (was[prop].get(el) === v) return;
+      was[prop].set(el, v);
+      el.style[prop] = v;
+    };
+    const op = (el: HTMLElement, v: string) => put(el, 'opacity', v);
+    // The words' resting boxes (relative to the scene) are measured once per refresh, never per frame. Each word
+    // then moves by its own slide or by what keeps it a fixed gap ahead of the growing frame, whichever is more,
+    // so the photo never reaches a letter at any width.
+    const pin = $('.reef-pin', sec)!;
+    const geo = { W: 1, H: 1, lEdge: 0, rEdge: 0, lSize: 0, rSize: 0, gap: 0 };
+    const measure = () => {
+      wl.style.transform = wr.style.transform = 'none';
+      const pb = pin.getBoundingClientRect();
+      const box = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+      const a = box(wl), c = box(wr);
+      geo.W = pb.width; geo.H = pb.height;
+      if (small) {
+        geo.lEdge = a.bottom - pb.top; geo.rEdge = c.top - pb.top; geo.lSize = a.height; geo.rSize = c.height;
+        geo.gap = Math.max(12, Math.min(geo.H * insetY / 100 - geo.lEdge, geo.rEdge - geo.H * (1 - insetY / 100)));
+      } else {
+        geo.lEdge = a.right - pb.left; geo.rEdge = c.left - pb.left; geo.lSize = a.width; geo.rSize = c.width;
+        geo.gap = Math.max(12, Math.min(geo.W * insetX / 100 - geo.lEdge, geo.rEdge - geo.W * (1 - insetX / 100)));
+      }
+      was.transform.delete(wl); was.transform.delete(wr);
+    };
+    const o = { p: 0 };
+    const render = () => {
+      const p = o.p;
+      const g = Math.pow(Math.min(1, p / 0.62), 1.7), q = 1 - g;
+      put(frame, 'clipPath', `inset(${(insetY * q).toFixed(3)}% ${(insetX * q).toFixed(3)}% round 4px)`);
+      put(layer, 'transform', `translate3d(0,0,0) scale(${(1.3 - 0.3 * g).toFixed(4)})`);
+      const { W, H, lEdge, rEdge, lSize, rSize, gap } = geo;
+      if (small) {
+        const top = H * insetY * q / 100, bottom = H - top;
+        const up = Math.max(g * 1.6 * lSize, lEdge - (top - gap)), down = Math.max(g * 1.6 * rSize, bottom + gap - rEdge);
+        put(wl, 'transform', `translate3d(0,${(-up).toFixed(1)}px,0)`);
+        put(wr, 'transform', `translate3d(0,${down.toFixed(1)}px,0)`);
+        op(wl, q.toFixed(3)); op(wr, q.toFixed(3));
+      } else {
+        const left = W * insetX * q / 100, right = W - left;
+        const l = Math.max(g * 1.2 * lSize, lEdge - (left - gap)), r = Math.max(g * 1.2 * rSize, right + gap - rEdge);
+        put(wl, 'transform', `translate3d(${(-l).toFixed(1)}px,0,0)`);
+        put(wr, 'transform', `translate3d(${r.toFixed(1)}px,0,0)`);
+        op(wl, (1 - g * 0.9).toFixed(3)); op(wr, (1 - g * 0.9).toFixed(3));
+      }
+      op(shade, clamp((p - 0.55) / 0.15, 0, 1).toFixed(3));
+      setFrame(p < 0.6 ? 0 : p < 0.8 ? 1 : 2);
+    };
+    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, pin: '.reef-pin', start: 'top top', end: small ? '+=170%' : '+=260%', scrub: true, onRefresh: () => { measure(); render(); } } });
+    tl.to(o, { p: 1, duration: 1, ease: 'none', onUpdate: render });
+    measure(); render();
+    // late fonts change the words' widths: measure again once they are in
+    document.fonts?.ready.then(() => { measure(); render(); });
+    return () => {
+      [frame, layer, wl, wr, shade].forEach((el) => { el.style.clipPath = ''; el.style.transform = ''; el.style.opacity = ''; });
+      cur = -1; setFrame(0);
+    };
   });
 }
 

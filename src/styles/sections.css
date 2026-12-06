@@ -413,13 +413,15 @@ main { position: relative; z-index: 2; }
 .rw-l { justify-self: end; padding-right: 2.5vw; }
 .rw-r { grid-column: 3; justify-self: start; padding-left: 2.5vw; }
 @media (max-width: 767px) { .reef-words { grid-template-columns: 1fr; gap: 46vh; text-align: center; } .rw-l, .rw-r { grid-column: 1; justify-self: center; padding: 0; } }
-.rw { display: block; will-change: transform; }
-.reef-frame { position: absolute; inset: 0; z-index: 1; clip-path: inset(32% 36% 32% 36% round 4px); will-change: clip-path; }
-.reef-layer { position: absolute; inset: 0; transform: scale(1.3); transform-origin: 50% 50%; will-change: transform; }
-.reef-shot { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; opacity: 0; transition: opacity 0.8s var(--e-quiet); }
+.rw { display: block; will-change: transform, opacity; }
+.reef-frame { position: absolute; inset: 0; z-index: 1; clip-path: inset(32% 34% round 4px); will-change: clip-path; }
+@media (max-width: 767px) { .reef-frame { clip-path: inset(30% 18% round 4px); } }
+.reef-layer { position: absolute; inset: 0; transform: translate3d(0,0,0) scale(1.3); transform-origin: 50% 50%; will-change: transform; }
+/* the shots waiting at opacity 0 keep their own layer, so the browser paints them ahead and the swap is a pure fade */
+.reef-shot { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; opacity: 0; transition: opacity 0.8s var(--e-quiet); will-change: opacity; }
 .reef-shot.is-on { opacity: 1; }
 .reef-shot .ph-cap { left: auto; right: var(--m); top: 96px; bottom: auto; }
-.reef-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(8 14 13 / 0.78), transparent 45%); opacity: 0; }
+.reef-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(8 14 13 / 0.78), transparent 45%); opacity: 0; will-change: opacity; }
 .reef-caps { position: absolute; left: var(--m); right: var(--m); bottom: calc(40px + env(safe-area-inset-bottom)); display: grid; color: var(--on-photo); max-width: 520px; }
 .reef-caps li { grid-area: 1 / 1; font-size: var(--fs-lead); line-height: 1.45; opacity: 0; transform: translateY(16px); transition: opacity 0.6s var(--e-quiet), transform 0.6s var(--e-settle); }
 .reef-caps li b { display: block; font-family: var(--f-display); font-size: clamp(40px, 5vw, 84px); line-height: 0.9; letter-spacing: -0.022em; margin-bottom: 10px; color: var(--on-photo); }
