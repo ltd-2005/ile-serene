@@ -319,30 +319,63 @@ export function buildOdometer(el: HTMLElement, initial: string) {
   return set;
 }
 
-/* ================= SPECIES: field guide cards =================
-   Six cards, photo on the front, field notes on the back. Pointing at a card (or focusing it) turns it over;
-   a click keeps it turned. Nothing moves around the grid, so the cards stay where you found them. */
+/* ================= SPECIES: field guide cards, swipe to read =================
+   Six cards, photo on top, field notes underneath. Pointing at a card swipes the photo away, out the
+   side opposite to where the pointer came in, and the notes slide in after it. Leaving swipes it back.
+   A click only tugs the card toward the pointer, a small tactile answer; on touch a tap opens or closes.
+   Keyboard focus opens the card, so the notes are always reachable. */
 export function initSpecies() {
   const grid = $('[data-sp]');
   if (!grid) return;
   const cards = $$<HTMLElement>('.spc', grid);
-  const hoverable = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const set = (card: HTMLElement, on: boolean) => {
-    card.classList.toggle('is-flipped', on);
+    card.classList.toggle('is-open', on);
     $('.spc-btn', card)!.setAttribute('aria-expanded', String(on));
+  };
+  // -1 swipes the photo out to the left, 1 to the right: away from the side the pointer entered
+  const aim = (card: HTMLElement, x: number) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--dir', x < r.left + r.width / 2 ? '1' : '-1');
+  };
+  const tug = (card: HTMLElement, x: number, y: number) => {
+    if (env.reduced) return;
+    const r = card.getBoundingClientRect();
+    const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy) || 1;
+    gsap.killTweensOf(card, 'x,y,scale');
+    gsap.timeline()
+      .to(card, { x: (dx / len) * 7, y: (dy / len) * 7, scale: 0.985, duration: 0.11, ease: 'power2.out' })
+      .to(card, { x: 0, y: 0, scale: 1, duration: 0.75, ease: 'elastic.out(1, 0.42)', clearProps: 'x,y,scale' });
   };
   cards.forEach((card) => {
     const btn = $<HTMLButtonElement>('.spc-btn', card)!;
     let t: ReturnType<typeof setTimeout> | undefined;
-    btn.addEventListener('click', () => {
-      const keep = !card.classList.contains('is-kept');
-      card.classList.toggle('is-kept', keep);
-      set(card, keep || (hoverable() && card.matches(':hover')));
+    let lastType = 'mouse';
+    card.addEventListener('pointerdown', (e) => { lastType = e.pointerType; });
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(t);
+      if (!card.classList.contains('is-open')) aim(card, e.clientX);
+      t = setTimeout(() => set(card, true), 40);
     });
-    card.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(t); t = setTimeout(() => set(card, true), 60); });
-    card.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(t); if (!card.classList.contains('is-kept')) set(card, false); });
-    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) set(card, true); });
-    btn.addEventListener('blur', () => { if (!card.classList.contains('is-kept')) set(card, false); });
+    card.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(t);
+      if (document.activeElement !== btn || !btn.matches(':focus-visible')) set(card, false);
+    });
+    btn.addEventListener('click', (e) => {
+      const r = card.getBoundingClientRect();
+      const x = e.detail ? e.clientX : r.left + r.width / 2, y = e.detail ? e.clientY : r.bottom;
+      // touch has no hover, so a tap is what opens and closes the card there
+      if (lastType !== 'mouse' && e.detail) {
+        if (!card.classList.contains('is-open')) aim(card, x);
+        set(card, !card.classList.contains('is-open'));
+      }
+      tug(card, x, y);
+      lastType = 'mouse';
+    });
+    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) { card.style.setProperty('--dir', '-1'); set(card, true); } });
+    btn.addEventListener('blur', () => { if (!card.matches(':hover')) set(card, false); });
   });
 
   if (env.reduced) return;
