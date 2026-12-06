@@ -77,7 +77,7 @@ export function initTabs() {
     const tabs = $$<HTMLButtonElement>('[role=tab]', box);
     const panels = tabs.map((t) => $('#' + t.getAttribute('aria-controls'))!);
     const pics = $$<HTMLElement>('.pt-ph', box);
-    let cur = 0;
+    let cur = 0, intent = 0;
     const go = (i: number, focus = false) => {
       if (i === cur) return;
       const prev = cur, dir = i > prev ? 1 : -1; cur = i;
@@ -96,7 +96,14 @@ export function initTabs() {
     };
     tabs.forEach((t, k) => {
       t.addEventListener('click', () => go(k));
-      t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') go(k); });
+      // pointing swaps the programme, but only when the mouse itself moves onto a row and rests there a moment:
+      // rows sliding under a still pointer while the page scrolls must not flick the title in and out
+      t.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || (!e.movementX && !e.movementY) || k === cur) return;
+        clearTimeout(intent);
+        intent = window.setTimeout(() => { if (t.matches(':hover')) go(k); }, 110);
+      });
+      t.addEventListener('pointerleave', () => clearTimeout(intent));
       t.addEventListener('keydown', (e) => {
         const n = tabs.length;
         if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go((cur + 1) % n, true); }
@@ -118,38 +125,50 @@ export function initParting() {
   // so the gap is widest level with the picture's middle and narrows above and below it. The words ease out toward
   // that target, but never less than the rectangle rule, so no letter ever sits on the picture.
   let raf = 0, last = 0, live = false;
+  // the words' resting boxes are measured once per split or resize (relative to the section, with their own shift
+  // taken out), so each frame reads only two rectangles and then writes every transform in one pass: no layout thrash
+  type Geo = { top: number; bottom: number; h: number; lL: number; lR: number; rL: number; rR: number };
+  let geo: Geo[] = [];
+  const measure = () => {
+    const bb = box.getBoundingClientRect();
+    geo = halves.map(({ l, r, line }) => {
+      const lb = line.getBoundingClientRect(), a = l.getBoundingClientRect(), c = r.getBoundingClientRect();
+      const ml = moved.get(l) || 0, mr = moved.get(r) || 0;
+      return { top: lb.top - bb.top, bottom: lb.bottom - bb.top, h: lb.height, lL: a.left + ml - bb.left, lR: a.right + ml - bb.left, rL: c.left - mr - bb.left, rR: c.right - mr - bb.left };
+    });
+  };
   const step = (dt: number) => {
     const ib = img.getBoundingClientRect(), bb = box.getBoundingClientRect();
     const pad = Math.max(18, ib.width * 0.12);
     const cx = (ib.left + ib.right) / 2, cy = (ib.top + ib.bottom) / 2;
     const A = (ib.width / 2) * Math.SQRT2 + pad, k = 1 - Math.exp(-dt * 9);
     let moving = false;
-    halves.forEach(({ l, r, line }) => {
-      const lb = line.getBoundingClientRect();
-      const B = (ib.height / 2) * Math.SQRT2 + lb.height * 0.35;
-      const dy = Math.max(0, lb.top - cy, cy - lb.bottom);
+    const out: [HTMLElement, number][] = [];
+    halves.forEach(({ l, r }, i) => {
+      const g = geo[i];
+      if (!g) return;
+      const top = bb.top + g.top, bottom = bb.top + g.bottom;
+      const B = (ib.height / 2) * Math.SQRT2 + g.h * 0.35;
+      const dy = Math.max(0, top - cy, cy - bottom);
       const half = dy < B ? A * Math.sqrt(1 - (dy / B) ** 2) : 0;
-      const hit = lb.bottom > ib.top - 6 && lb.top < ib.bottom + 6;
-      const lRight = l.getBoundingClientRect().right + (moved.get(l) || 0);
-      const rLeft = r.getBoundingClientRect().left - (moved.get(r) || 0);
-      const lLeft = l.getBoundingClientRect().left + (moved.get(l) || 0), rRight = r.getBoundingClientRect().right - (moved.get(r) || 0);
+      const hit = bottom > ib.top - 6 && top < ib.bottom + 6;
+      const lRight = bb.left + g.lR, rLeft = bb.left + g.rL;
       // never push a half past the edge of the section; on narrow phones this eats into the margin, not the picture
-      const roomL = Math.max(0, lLeft - bb.left - 4), roomR = Math.max(0, bb.right - 4 - rRight);
+      const roomL = Math.max(0, g.lL - 4), roomR = Math.max(0, bb.width - 4 - g.rR);
       const tl = half ? Math.min(Math.max(0, lRight - (cx - half)), roomL) : 0;
       const tr = half ? Math.min(Math.max(0, cx + half - rLeft), roomR) : 0;
       const ml = hit ? Math.min(Math.max(0, lRight - (ib.left - pad)), roomL) : 0;
       const mr = hit ? Math.min(Math.max(0, ib.right + pad - rLeft), roomR) : 0;
-      [[l, tl, ml, -1], [r, tr, mr, 1]].forEach(([el, t, m, sign]) => {
-        const e = el as HTMLElement;
-        let c = cur.get(e) ?? (t as number);
-        c += ((t as number) - c) * (dt ? k : 1);
-        if (Math.abs((t as number) - c) < 0.2) c = t as number; else moving = true;
+      ([[l, tl, ml, -1], [r, tr, mr, 1]] as [HTMLElement, number, number, number][]).forEach(([e, t, m, sign]) => {
+        let c = cur.get(e) ?? t;
+        c += (t - c) * (dt ? k : 1);
+        if (Math.abs(t - c) < 0.2) c = t; else moving = true;
         cur.set(e, c);
-        const v = Math.max(c, m as number);
-        moved.set(e, v);
-        e.style.transform = `translate3d(${((sign as number) * v).toFixed(1)}px,0,0)`;
+        const v = Math.max(c, m);
+        if (v !== moved.get(e)) { moved.set(e, v); out.push([e, sign * v]); }
       });
     });
+    out.forEach(([e, x]) => (e.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`));
     return moving;
   };
   const tick = (now: number) => {
@@ -158,7 +177,7 @@ export function initParting() {
     raf = live || moving ? requestAnimationFrame(tick) : 0;
   };
   const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-  const render = () => { step(0); };
+  const render = () => { measure(); step(0); };
   SplitText.create(text, {
     type: 'lines,words', linesClass: 'part-line', wordsClass: 'part-w', autoSplit: true, aria: 'auto',
     onSplit(self) {
@@ -246,6 +265,8 @@ export function initDecks() {
     const frame = $('.deck-cards', deck)!, num = $('[data-deck-i]', deck)!;
     const dashes = $$<HTMLButtonElement>('.deck-dash button', deck);
     const phs = cards.map((c) => $('.dc-ph', c)!), bodies = cards.map((c) => $('.dc-body', c)!), nos = cards.map((c) => $('.dc-n', c)!);
+    // the dimming veil is its own layer so the deck only ever changes transform and opacity while it plays
+    const dims = cards.map((c) => { const d = document.createElement('span'); d.className = 'dc-dim'; d.setAttribute('aria-hidden', 'true'); c.querySelector('.dc-body')!.before(d); return d; });
     let shown = -1, st: ScrollTrigger | null = null;
     const mark = (k: number) => {
       if (k === shown) return;
@@ -284,7 +305,7 @@ export function initDecks() {
           }
           c.style.zIndex = String(i + 1);
           c.style.transform = `translate3d(0,${y.toFixed(1)}px,0) perspective(1600px) rotateX(${rx.toFixed(2)}deg) scale(${s.toFixed(4)})`;
-          c.style.setProperty('--dim', dim.toFixed(3));
+          dims[i].style.opacity = dim.toFixed(3);
           phs[i].style.transform = `scale(${zoom.toFixed(4)})`;
           bodies[i].style.opacity = nos[i].style.opacity = label.toFixed(3);
           bodies[i].style.transform = `translate3d(0,${((1 - label) * 14).toFixed(1)}px,0)`;
@@ -293,7 +314,7 @@ export function initDecks() {
       const tw = gsap.to(o, {
         p: n - 1, ease: 'none', onUpdate: () => { render(); mark(Math.round(o.p)); },
         scrollTrigger: {
-          trigger: deck, pin: true, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 0.9 * (n - 1))}`, scrub: 0.5, invalidateOnRefresh: true,
+          trigger: deck, pin: true, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 0.9 * (n - 1))}`, scrub: true, invalidateOnRefresh: true,
           onRefresh: () => { H = frame.offsetHeight; render(); },
         },
       });
@@ -309,7 +330,7 @@ export function initDecks() {
       return () => {
         ScrollTrigger.removeEventListener('scrollEnd', settle);
         deck.classList.remove('is-live'); st = null;
-        [...cards, ...phs, ...bodies, ...nos].forEach((el) => el.removeAttribute('style'));
+        [...cards, ...phs, ...bodies, ...nos, ...dims].forEach((el) => el.removeAttribute('style'));
       };
     });
   });
@@ -403,7 +424,7 @@ export function initMarquee() {
     if (env.reduced) { set(0, 1.2); return; }
     set(0, 0);
     const st = ScrollTrigger.create({
-      trigger: sec, start: 'top 85%', end: 'bottom 10%', scrub: 0.6,
+      trigger: sec, start: 'top 85%', end: 'bottom 10%', scrub: true,
       onUpdate: (s) => {
         const p = s.progress;
         const head = clamp(p / 0.5, 0, 1) * 1.25, tail = clamp((p - 0.62) / 0.38, 0, 1) * 1.25;
@@ -447,7 +468,10 @@ export function initStack() {
       if (i === villas.length - 1) return;
       sts.push(ScrollTrigger.create({ trigger: v, start: 'top top', endTrigger: last, end: 'top top', pin: true, pinSpacing: false }));
       const card = $('.villa-card', v)!;
-      gsap.to(card, { scale: 0.88, '--dim': 0.62, ease: 'none', scrollTrigger: { trigger: villas[i + 1], start: 'top bottom', end: 'top top', scrub: true } });
+      let veil = $('.vc-dim', card);
+      if (!veil) { veil = document.createElement('span'); veil.className = 'vc-dim'; veil.setAttribute('aria-hidden', 'true'); card.append(veil); }
+      gsap.timeline({ scrollTrigger: { trigger: villas[i + 1], start: 'top bottom', end: 'top top', scrub: true } })
+        .to(card, { scale: 0.88, ease: 'none' }, 0).to(veil, { opacity: 0.62, ease: 'none' }, 0);
     });
     villas.forEach((v) => {
       gsap.from($$('.villa-info > *', v), { y: 40, autoAlpha: 0, duration: 1, stagger: 0.07, ease: 'settle', scrollTrigger: { trigger: v, start: 'top 60%', once: true } });
@@ -634,7 +658,7 @@ export function initReef() {
     const o = { p: 0 };
     const frame = $('[data-reef-frame]', sec)!, layer = $('.reef-layer', sec)!;
     const insetY = small ? 30 : 32, insetX = small ? 18 : 34;
-    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, pin: '.reef-pin', start: 'top top', end: small ? '+=170%' : '+=260%', scrub: 0.8 } });
+    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, pin: '.reef-pin', start: 'top top', end: small ? '+=170%' : '+=260%', scrub: true } });
     tl.to(o, { p: 1, duration: 1, ease: 'none', onUpdate: () => {
       const g = Math.pow(Math.min(1, o.p / 0.62), 1.7);
       frame.style.clipPath = `inset(${insetY * (1 - g)}% ${insetX * (1 - g)}% ${insetY * (1 - g)}% ${insetX * (1 - g)}% round ${4 + (1 - g) * 0}px)`;
@@ -649,46 +673,82 @@ export function initReef() {
   });
 }
 
-/* ================= GALLERY: a pinboard, every month in view at once ================= */
-export function initBoard() {
-  const board = $('[data-board]');
-  if (!board) return;
-  const tiles = $$<HTMLElement>('.tile', board);
-  // a hand-pinned look: each photo sits a little off the centre of its cell and a little crooked
-  const jit = [[-0.06, 0.04, -2.4], [0.05, -0.05, 1.8], [-0.02, 0.06, -1.1], [0.06, -0.02, 2.6], [-0.05, -0.04, -1.9], [0.03, 0.05, 1.2], [0.05, -0.03, -2.2], [-0.04, 0.05, 2.1], [0.02, -0.05, -1.4], [-0.06, 0.03, 1.7], [0.04, 0.06, -2.8], [-0.03, -0.04, 1.3]];
-  const ratio = (t: HTMLElement) => { const [w, h] = ($('.ph', t)!.style.getPropertyValue('--r') || '1/1').split('/').map(Number); return h / w; };
-  const layout = () => {
-    const W = board.clientWidth;
-    const cols = W >= 960 ? 6 : W >= 600 ? 4 : 2, rows = Math.ceil(tiles.length / cols), cw = W / cols;
-    // the whole board fits on one screen from tablet up; phones get two columns that scroll with the page
-    const ch = cols > 2 ? Math.min(cw * 1.34, (window.innerHeight - 96) / rows) : cw * 1.3;
-    board.style.height = `${Math.round(ch * rows)}px`;
-    const pad = cw < 150 ? 7 : 10, cap = cw < 150 ? 32 : 38;
-    tiles.forEach((t, i) => {
-      const photoH = ch * 0.82 - cap - pad;
-      const w = Math.min(cw * 0.8, photoH / ratio(t) + pad * 2);
-      t.style.width = `${Math.round(w)}px`;
-      t.style.setProperty('--pad', `${pad}px`);
-    });
-    tiles.forEach((t, i) => {
-      const w = t.offsetWidth, h = t.offsetHeight, j = jit[i % jit.length];
-      const col = i % cols, row = Math.floor(i / cols);
-      const x = clamp(col * cw + (cw - w) / 2 + j[0] * cw, 4, W - w - 4);
-      const y = clamp(row * ch + (ch - h) / 2 + j[1] * ch, 12, ch * rows - h - 6);
-      t.style.left = `${Math.round(x)}px`; t.style.top = `${Math.round(y)}px`;
-      t.style.setProperty('--rot', `${j[2]}deg`);
-    });
-  };
-  layout();
-  let rw = window.innerWidth, rh = window.innerHeight;
-  new ResizeObserver(() => { if (window.innerWidth !== rw || Math.abs(window.innerHeight - rh) > 120) { rw = window.innerWidth; rh = window.innerHeight; layout(); queueRefresh(); } }).observe(board);
+/* ================= GALLERY: the year drifting past, left to right ================= */
+export function initReel() {
+  const reel = $('[data-reel]');
+  if (!reel) return;
+  const track = $('[data-reel-track]', reel)!, set = $('.reel-set', track)!;
+  const play = $<HTMLButtonElement>('[data-reel-play]');
   if (env.reduced) return;
-  // the photos are pinned up one after another, each landing with a small swing about its pin
-  gsap.set(tiles, { autoAlpha: 0, y: -28, rotate: (i) => (i % 2 ? 7 : -7) });
-  ScrollTrigger.create({
-    trigger: board, start: 'top 80%', once: true,
-    onEnter: () => gsap.to(tiles, { autoAlpha: 1, y: 0, rotate: 0, duration: 1.1, ease: 'back.out(1.6)', stagger: 0.06, clearProps: 'transform,visibility,opacity' }),
+  // a copy of the set on either side of the real one, so the strip never shows an end. The copies are for the eye
+  // only: hidden from assistive tech and the tab order, and a click on one opens the same picture as the original.
+  const originals = $$<HTMLButtonElement>('.reel-btn', set);
+  const copy = () => {
+    const c = set.cloneNode(true) as HTMLElement;
+    c.removeAttribute('aria-label'); c.setAttribute('aria-hidden', 'true');
+    $$<HTMLElement>('.ph', c).forEach((f) => { delete f.dataset.loaded; f.classList.remove('has-img'); $$('img', f).forEach((im) => f.removeChild(im)); });
+    $$<HTMLButtonElement>('.reel-btn', c).forEach((b, i) => { b.removeAttribute('data-lightbox'); b.tabIndex = -1; b.addEventListener('click', () => originals[i].click()); });
+    hydrate(c);
+    return c;
+  };
+  // x runs from -2W to -W (W = one set plus its gap), so the middle set is the one in view
+  let W = 0, x = 0, v = 0, on = false, held = false, paused = false, focusX: number | null = null, built = false;
+  // the copies (and their pictures) are only made once the strip is a couple of screens away, so they never
+  // compete with the hero for the network at load
+  const build = () => {
+    if (built) return;
+    built = true;
+    track.prepend(copy()); track.append(copy());
+    W = 0; measure(); write();
+  };
+  const measure = () => {
+    const g = parseFloat(getComputedStyle(track).columnGap) || 0, nW = set.offsetWidth + g;
+    x = W ? -2 * nW + ((x + 2 * W) / W) * nW : -1.5 * nW; W = nW;
+  };
+  const speed = () => (window.innerWidth < 600 ? 22 : 30); // px per second: slow enough to read the captions
+  const write = () => { track.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`; };
+  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { build(); near.disconnect(); } }, { rootMargin: '200% 0px' });
+  near.observe(reel);
+  const tick = (_t: number, dms: number) => {
+    const dt = Math.min(0.05, dms / 1000);
+    if (focusX !== null) { x += (focusX - x) * (1 - Math.exp(-dt * 6)); v = 0; write(); return; }
+    // speed eases in and out, so holding and letting go glide rather than stop dead
+    const want = held || paused || document.hidden ? 0 : speed();
+    v += (want - v) * (1 - Math.exp(-dt * 3.2));
+    if (want === 0 && v < 0.05) { v = 0; return; }
+    x += v * dt;
+    if (x >= -W) x -= W;
+    write();
+  };
+  const sync = () => { if (on) { build(); gsap.ticker.add(tick); } else gsap.ticker.remove(tick); track.style.willChange = on ? 'transform' : ''; };
+  new IntersectionObserver(([e]) => { if (e.isIntersecting !== on) { on = e.isIntersecting; sync(); } }, { rootMargin: '10% 0px' }).observe(reel);
+  new ResizeObserver(() => { if (built) { measure(); write(); } }).observe(set);
+  // hold under a mouse; on touch the strip keeps drifting and a tap opens the picture
+  reel.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') held = true; });
+  reel.addEventListener('pointerleave', () => (held = false));
+  // keyboard: bring the focused picture fully into view and wait there
+  reel.addEventListener('focusin', (e) => {
+    const it = (e.target as HTMLElement).closest<HTMLElement>('.reel-item');
+    if (!it || !set.contains(it)) return;
+    build();
+    const vw = reel.clientWidth, left = W + it.offsetLeft, w = it.offsetWidth, m = vw * 0.08;
+    // the smallest move that shows the whole picture with a margin
+    focusX = clamp(x, m - left, vw - m - left - w);
   });
+  reel.addEventListener('focusout', (e) => {
+    if (reel.contains(e.relatedTarget as Node)) return;
+    focusX = null;
+    while (x >= -W) x -= W;
+    while (x < -2 * W) x += W;
+  });
+  if (play) {
+    play.hidden = false;
+    play.addEventListener('click', () => {
+      paused = !paused;
+      play.setAttribute('aria-pressed', String(paused));
+      play.setAttribute('aria-label', paused ? 'Play the pictures' : 'Pause the pictures');
+    });
+  }
 }
 
 /* ================= VOICES: 3D card loop ================= */
@@ -949,7 +1009,7 @@ export function initHandoff() {
     // once the picture fills the screen the pin lets go and it scrolls away like any other section
     gsap.to(o, {
       p: 1, ease: 'none', onUpdate: render,
-      scrollTrigger: { trigger: sec, pin: stage, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 1.3)}`, scrub: 0.7, invalidateOnRefresh: true, onRefresh: measure },
+      scrollTrigger: { trigger: sec, pin: stage, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 1.3)}`, scrub: true, invalidateOnRefresh: true, onRefresh: measure },
     });
     return () => {
       sec.classList.remove('ho-live');
@@ -983,5 +1043,5 @@ export function initTiers() {
 export function initWindow() {
   const win = $('[data-window]');
   if (!win || env.reduced) return;
-  gsap.fromTo($('.fw-ph', win), { xPercent: 0 }, { xPercent: -16, ease: 'none', scrollTrigger: { trigger: win, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
+  gsap.fromTo($('.fw-ph', win), { xPercent: 0 }, { xPercent: -16, ease: 'none', scrollTrigger: { trigger: win, start: 'top bottom', end: 'bottom top', scrub: true } });
 }

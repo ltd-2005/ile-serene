@@ -127,5 +127,5 @@ export function scrubWords() {
     }
   };
   paint(0);
-  ScrollTrigger.create({ trigger: p, start: 'top 78%', end: 'bottom 42%', scrub: 0.5, onUpdate: (st) => paint(st.progress) });
+  ScrollTrigger.create({ trigger: p, start: 'top 78%', end: 'bottom 42%', scrub: true, onUpdate: (st) => paint(st.progress) });
 }

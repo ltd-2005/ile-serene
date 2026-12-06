@@ -10,7 +10,7 @@ import { initHero } from './fx/hero';
 import { runIntro } from './fx/intro';
 import { splitHeads, standardReveals, photoReveals, counters, scrubWords } from './fx/reveals';
 import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt, initDrawer, initLightbox } from './fx/ui';
-import { initTrails, initTypewriter, initTabs, initParting, initMap, initDecks, initSpecies, initMarquee, initStack, initDays, initReef, initBoard, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initHandoff, initTiers } from './fx/sections';
+import { initTrails, initTypewriter, initTabs, initParting, initMap, initDecks, initSpecies, initMarquee, initStack, initDays, initReef, initReel, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initHandoff, initTiers } from './fx/sections';
 import { initForms } from './fx/forms';
 
 const root = document.documentElement;
@@ -32,27 +32,37 @@ initForms();
 initIslandClock();
 
 const fontsIn = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 2500))]);
-fontsIn.then(() => {
+// Set-up runs in short slices with a yield between them, so the first scroll and tap are never stuck behind one
+// long task. Every trigger is created before the single sort and refresh at the end, so positions are exact.
+const breathe = () => new Promise<void>((r) => {
+  const s = (globalThis as unknown as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  if (s?.yield) s.yield().then(r); else setTimeout(r, 0);
+});
+fontsIn.then(async () => {
   root.classList.add('fonts-in');
   splitHeads();
   standardReveals();
   photoReveals();
   counters();
   scrubWords();
+  await breathe();
   initTrails();
   initTypewriter();
   initTabs();
   initParting();
   initMap();
+  await breathe();
   initDecks();
   initSpecies();
   initMarquee();
   initStack();
+  await breathe();
   initDays();
   initReef();
   initHandoff();
   initTiers();
-  initBoard();
+  await breathe();
+  initReel();
   initLoop();
   initSupport();
   initMonths();
