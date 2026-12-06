@@ -66,7 +66,7 @@ export function initNav() {
     },
   });
   void lastY;
-  gsap.to('.progress i', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3 } });
+  gsap.to('.progress i', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } });
 
   // sliding pill under the active section
   const movePill = (a: HTMLElement | null) => {

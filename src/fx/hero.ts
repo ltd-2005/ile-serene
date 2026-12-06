@@ -56,7 +56,7 @@ export function initHero() {
   if (!env.reduced) {
     gsap.to(st, {
       p: 1, ease: 'none', onUpdate: apply,
-      scrollTrigger: { trigger: hero, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 0.95)}`, scrub: 0.6, invalidateOnRefresh: true },
+      scrollTrigger: { trigger: hero, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 0.95)}`, scrub: true, invalidateOnRefresh: true },
     });
   }
 
@@ -95,14 +95,22 @@ export function initHero() {
     }
   };
 
-  let running = false, visible = true;
-  const loop = () => { if (!running) return; if (st.p < 0.6) draw(); requestAnimationFrame(loop); };
+  // the windows redraw only when the film has a new frame or the pointer drift is still moving, on the shared ticker
+  let running = false, visible = true, fresh = true, chained = false;
+  type RVFC = (cb: () => void) => number;
+  const rvfc = (video as unknown as { requestVideoFrameCallback?: RVFC }).requestVideoFrameCallback?.bind(video);
+  const onFrame = () => { fresh = true; chained = !!(running && rvfc); if (chained) rvfc!(onFrame); };
+  const loop = () => {
+    if (st.p >= 0.6) return;
+    const drifting = wins.some((w) => Math.abs(w.tx - w.ox) > 0.0004 || Math.abs(w.ty - w.oy) > 0.0004);
+    if (!rvfc || fresh || drifting) { fresh = false; draw(); }
+  };
   const play = () => {
     if (running || !visible || document.hidden || env.reduced) return;
-    running = true; requestAnimationFrame(loop);
+    running = true; gsap.ticker.add(loop); if (rvfc && !chained) { chained = true; rvfc(onFrame); }
     if (video.src && video.paused && !env.saveData) video.play().catch(() => undefined);
   };
-  const pause = () => { running = false; if (!video.paused) video.pause(); };
+  const pause = () => { running = false; gsap.ticker.remove(loop); if (!video.paused) video.pause(); };
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? play() : pause(); }).observe(hero);
   document.addEventListener('visibilitychange', () => (document.hidden ? pause() : play()));
   video.addEventListener('loadeddata', draw);
