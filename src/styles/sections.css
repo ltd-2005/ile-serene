@@ -1,12 +1,13 @@
-/* ============ HERO: one film behind a linen page ============
-   The stage sticks for --hero-run while the film's window opens to full screen; the sheet then slides up over it. */
+/* ============ HERO: one photo behind a linen page ============
+   The stage sticks for --hero-run while the photo's window opens to full screen; the sheet then slides up over it. */
 :root { --hero-run: 170vh; --hero-overlap: 80vh; }
 .hero { position: relative; height: calc(100vh + var(--hero-run)); height: calc(100dvh + var(--hero-run)); background: var(--bg); color: var(--head); }
 .hero-stage { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; isolation: isolate; }
-.hero-film { --wt: 62%; --ws: var(--m); --wb: 24px; --wr: 8px; position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #3a3f46; clip-path: inset(var(--wt) var(--ws) var(--wb) var(--ws) round var(--wr)); will-change: clip-path; }
-.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 60%; }
-.hero-film-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(20 22 16 / 0.42), transparent 22%), linear-gradient(0deg, rgb(20 22 16 / 0.35), transparent 30%); opacity: 0; }
-.hero-film-cap { position: absolute; left: calc(var(--m) + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; letter-spacing: 0.01em; text-transform: none; color: rgb(248 246 239 / 0.86); opacity: 0; }
+.hero-pic { --wt: 62%; --ws: var(--m); --wb: 24px; --wr: 8px; position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #3a3f46; clip-path: inset(var(--wt) var(--ws) var(--wb) var(--ws) round var(--wr)); will-change: clip-path; }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 58% 60%; transform-origin: 50% 60%; transition: opacity 0.5s var(--e-quiet); }
+.js .hero-pic:not(.is-in) .hero-photo { opacity: 0; }
+.hero-pic-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(20 22 16 / 0.42), transparent 22%), linear-gradient(0deg, rgb(20 22 16 / 0.35), transparent 30%); opacity: 0; }
+.hero-pic-cap { position: absolute; left: calc(var(--m) + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; letter-spacing: 0.01em; text-transform: none; color: rgb(248 246 239 / 0.86); opacity: 0; }
 .hero-copy { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center; padding: calc(clamp(96px, 15vh, 152px) + env(safe-area-inset-top)) var(--m) 0; }
 .hero-title { font-size: clamp(44px, min(8.3vw, 13.6vh), 172px); line-height: 1; letter-spacing: -0.034em; }
 .hero-title .line { display: block; padding-bottom: 0.06em; }
@@ -34,7 +35,7 @@ main { position: relative; z-index: 2; }
 .sheet { position: relative; z-index: var(--z-sheet); background: var(--bg); border-radius: 8px 8px 0 0; margin-top: calc(-1 * var(--hero-overlap)); transition: background-color var(--d2) var(--e-quiet); }
 .sheet > section { position: relative; }
 
-/* ============ WELCOME: photo cards that slide up over the film, then the guest rating ============ */
+/* ============ WELCOME: photo cards that slide up over the hero photo, then the guest rating ============ */
 .welcome { padding: clamp(28px, 4vw, 56px) 0 clamp(48px, 6vw, 88px); }
 .wel-grid { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: var(--gut); align-items: start; }
 .wel-card { box-shadow: var(--shadow-photo); }
