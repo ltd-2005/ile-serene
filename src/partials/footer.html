@@ -1,8 +1,14 @@
 <footer class="footer" data-footer data-tone="forest">
-  <div class="wrap foot-grid">
-    <form class="news" name="tide-letter" method="POST" data-netlify="true" netlify-honeypot="company" data-form="news" novalidate>
+  <div class="wrap foot-top">
+    <div class="foot-brand">
+      <p class="wordmark" data-wordmark><span class="sr-only">Île Sérène</span><span class="wm" aria-hidden="true"><span>Î</span><span>l</span><span>e</span><span>&nbsp;</span><span>S</span><span>é</span><span>r</span><span>è</span><span>n</span><span>e</span></span></p>
+      <p class="foot-line">A granite island 31 km east of Praslin, kept for its turtles, tortoises and reef. Fourteen houses for guests, and the rest of the island left to them.</p>
+      <p class="foot-coord" aria-label="Latitude 4 degrees 19 minutes south, longitude 56 degrees 1 minute east"><span>4°19′ S</span><span>56°01′ E</span><span>Seychelles</span></p>
+    </div>
+    <form class="news foot-panel" name="tide-letter" method="POST" data-netlify="true" netlify-honeypot="company" data-form="news" novalidate>
       <input type="hidden" name="form-name" value="tide-letter" />
       <p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off" /></label></p>
+      <p class="foot-h">Newsletter</p>
       <h2 class="news-title">The Tide Letter</h2>
       <p>Four letters a year from the field station, with the latest nest counts and reef surveys.</p>
       <div class="news-row">
@@ -16,22 +22,46 @@
       <div class="form-done" hidden tabindex="-1"><p>You are on the list. The next letter goes out after the April reef survey.</p></div>
       <p class="form-fail" hidden>That did not send. Please try again, or email hello@ileserene.sc.</p>
     </form>
+  </div>
+  <div class="wrap foot-grid">
+    <nav class="foot-col foot-nav" aria-label="Footer">
+      <h2 class="foot-h">On this site</h2>
+      <ul>
+        <li><a href="#island">The island</a></li>
+        <li><a href="#habitats">Habitats</a></li>
+        <li><a href="#species">Who lives here</a></li>
+        <li><a href="#stay">Stay</a></li>
+        <li><a href="#days">Days on the island</a></li>
+        <li><a href="#learn">Field school</a></li>
+        <li><a href="#support">Support the work</a></li>
+        <li><a href="#plan">Plan your stay</a></li>
+      </ul>
+    </nav>
     <div class="foot-col">
       <h2 class="foot-h">Visit</h2>
       <p>Île Sérène, 31 km east of Praslin<br />Booking office, Baie Sainte Anne jetty<br />Praslin, Seychelles</p>
+      <p class="foot-small">Closed 8 June to 11 July for maintenance and the mid-year reef survey.</p>
     </div>
     <div class="foot-col">
       <h2 class="foot-h">Talk to us</h2>
-      <p><a class="ul" href="mailto:stay@ileserene.sc">stay@ileserene.sc</a><br /><a class="ul" href="tel:+2484381246">+248 4 381 246</a><br />Every day, 07:00-21:00 (UTC+4)</p>
+      <ul class="foot-links">
+        <li><a class="link-btn" href="mailto:stay@ileserene.sc">stay@ileserene.sc</a></li>
+        <li><a class="link-btn" href="tel:+2484381246">+248 4 381 246</a></li>
+      </ul>
+      <p class="foot-small">Every day, 07:00-21:00 (UTC+4)</p>
     </div>
     <div class="foot-col">
       <h2 class="foot-h">Follow</h2>
-      <p><a class="ul" href="https://www.instagram.com/" rel="noopener">Instagram</a><br /><a class="ul" href="https://www.youtube.com/" rel="noopener">YouTube</a><br /><a class="ul" href="#plan">Press and partners</a></p>
+      <ul class="foot-links">
+        <li><a class="link-btn" href="https://www.instagram.com/" rel="noopener">Instagram</a></li>
+        <li><a class="link-btn" href="https://www.youtube.com/" rel="noopener">YouTube</a></li>
+        <li><a class="link-btn" href="#plan">Press and partners</a></li>
+      </ul>
     </div>
   </div>
-  <p class="wordmark" aria-hidden="true" data-wordmark><span>Î</span><span>l</span><span>e</span><span>&nbsp;</span><span>S</span><span>é</span><span>r</span><span>è</span><span>n</span><span>e</span></p>
   <div class="wrap foot-legal">
     <p>© 2026 Sérène Foundation and Île Sérène</p>
-    <p><a class="ul" href="#plan">Privacy</a> <a class="ul" href="#plan">Terms of stay</a> <a class="ul" href="#top" data-to-top>Back to top</a></p>
+    <p class="foot-legal-links"><a class="ul" href="#plan">Privacy</a> <a class="ul" href="#plan">Terms of stay</a></p>
+    <a class="round-btn foot-up" href="#top" data-to-top aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></a>
   </div>
 </footer>

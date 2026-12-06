@@ -106,38 +106,52 @@ export function initParting() {
   if (!box || env.reduced) return;
   const text = $('[data-part-text]', box)!, img = $('.part-img', box)!;
   let halves: { l: HTMLElement; r: HTMLElement; line: HTMLElement }[] = [];
+  const moved = new WeakMap<HTMLElement, number>();
+  // every line within reach of the picture opens a gap exactly as wide as the picture plus a margin, so no
+  // letter can ever sit on it. Natural positions are the measured ones minus the shift applied last time.
   const render = () => {
-    const ib = img.getBoundingClientRect();
-    const cy = ib.top + ib.height / 2, reach = ib.height / 2 + 30, push = ib.width / 2 + 18;
+    const ib = img.getBoundingClientRect(), bb = box.getBoundingClientRect();
+    const pad = Math.max(18, ib.width * 0.12);
+    const gapL = ib.left - pad, gapR = ib.right + pad;
     halves.forEach(({ l, r, line }) => {
       const lb = line.getBoundingClientRect();
-      const d = Math.abs(lb.top + lb.height / 2 - cy);
-      let a = Math.max(0, 1 - d / (reach + lb.height));
+      // 1 while the line overlaps the picture's height (plus a little), easing to 0 within most of a line
+      const over = Math.max(ib.top - 6 - lb.bottom, lb.top - (ib.bottom + 6), 0);
+      let a = 1 - Math.min(1, over / (lb.height * 0.7));
       a = a * a * (3 - 2 * a);
-      const x = (a * push).toFixed(1);
-      l.style.transform = `translate3d(-${x}px,0,0)`;
-      r.style.transform = `translate3d(${x}px,0,0)`;
+      if (a < 0.03) a = 0;
+      const lRight = l.getBoundingClientRect().right + (moved.get(l) || 0);
+      const rLeft = r.getBoundingClientRect().left - (moved.get(r) || 0);
+      // never push a half past the edge of the section; on narrow phones this eats into the margin, not the picture
+      const lLeft = l.getBoundingClientRect().left + (moved.get(l) || 0), rRight = r.getBoundingClientRect().right - (moved.get(r) || 0);
+      const pl = Math.min(Math.max(0, lRight - gapL), Math.max(0, lLeft - bb.left - 4)) * a;
+      const pr = Math.min(Math.max(0, gapR - rLeft), Math.max(0, bb.right - 4 - rRight)) * a;
+      moved.set(l, pl); moved.set(r, pr);
+      l.style.transform = `translate3d(${(-pl).toFixed(1)}px,0,0)`;
+      r.style.transform = `translate3d(${pr.toFixed(1)}px,0,0)`;
     });
   };
   SplitText.create(text, {
-    type: 'lines,words', linesClass: 'part-line', autoSplit: true, aria: 'auto',
+    type: 'lines,words', linesClass: 'part-line', wordsClass: 'part-w', autoSplit: true, aria: 'auto',
     onSplit(self) {
       halves = [];
+      // halves are built from single words (a bold run is unwrapped into bold words), so a line always
+      // divides near its middle and each half stays narrow enough to fit beside the picture
       (self.lines as HTMLElement[]).forEach((line) => {
-        const words = $$<HTMLElement>(':scope > div, :scope > span', line).filter((w) => w.textContent!.trim());
-        const all = words.length ? words : (Array.from(line.children) as HTMLElement[]);
-        const total = all.reduce((a, w) => a + w.offsetWidth, 0);
+        const words = $$<HTMLElement>('.part-w', line).filter((w) => w.textContent!.trim());
+        words.forEach((w) => { if (w.parentElement?.closest('b') && line.contains(w.parentElement.closest('b'))) w.classList.add('is-b'); });
+        const total = words.reduce((acc, w) => acc + w.offsetWidth, 0);
         const l = document.createElement('span'), r = document.createElement('span');
         l.className = 'pl'; r.className = 'pr';
         let acc = 0;
-        const kids = Array.from(line.childNodes);
-        kids.forEach((n) => {
-          const w = n as HTMLElement;
-          const width = w.offsetWidth || 0;
-          (acc + width / 2 <= total / 2 ? l : r).append(n);
+        words.forEach((w) => {
+          const width = w.offsetWidth;
+          const side = acc + width / 2 <= total / 2 ? l : r;
+          if (side.childNodes.length) side.append(' ');
+          side.append(w);
           acc += width;
         });
-        line.append(l, ' ', r);
+        line.replaceChildren(l, ' ', r);
         halves.push({ l, r, line });
       });
       render();
@@ -208,10 +222,10 @@ export function initHabitats() {
   const fill = $('.walk-fill', sec)!;
   const dot = $('.walk-dot', sec)!;
   const setMin = buildOdometer($('[data-walk-min]', sec)!, '00');
-  const blind = (p: HTMLElement, d = 1.05) => {
+  const blind = (p: HTMLElement, d = 1.45) => {
     const fig = $('.walk-fig', p)!;
     fig.classList.add('blind');
-    return gsap.fromTo(fig, { '--m': 0 }, { '--m': 100, duration: d, ease: 'architect', onComplete: () => fig.classList.remove('blind') });
+    return gsap.fromTo(fig, { '--m': 0 }, { '--m': 100, duration: d, ease: 'power2.inOut', onComplete: () => fig.classList.remove('blind') });
   };
 
   // pointer pans the picture a little
@@ -237,7 +251,7 @@ export function initHabitats() {
       if (prev < 0) return;
       const p = plates[i];
       blind(p).eventCallback('onComplete', () => { $('.walk-fig', p)!.classList.remove('blind'); plates[prev]?.classList.remove('was-on'); });
-      gsap.fromTo($('.walk-ph', p), { scale: 1.2 }, { scale: 1.06, duration: 1.6, ease: 'settle' });
+      gsap.fromTo($('.walk-ph', p), { scale: 1.14 }, { scale: 1.06, duration: 1.9, ease: 'settle' });
       gsap.fromTo($$('.walk-body > *', p), { y: 34, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.06, ease: 'settle', delay: 0.2, overwrite: true });
       gsap.to($$('.walk-body > *', plates[prev]), { y: -20, autoAlpha: 0, duration: 0.3, ease: 'quiet', overwrite: true });
     };
@@ -261,7 +275,7 @@ export function initHabitats() {
     const tl = gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top 70%', once: true } });
     tl.from('.walk-line', { scaleY: 0, transformOrigin: '50% 0', duration: 1.3, ease: 'architect' })
       .from(stops, { x: -24, autoAlpha: 0, duration: 0.8, stagger: 0.07, ease: 'settle' }, 0.3)
-      .add(blind(plates[0], 1.3), 0.1)
+      .add(blind(plates[0], 1.6), 0.1)
       .from($$('.walk-body > *', plates[0]), { y: 34, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }, 0.5)
       .from('.walk-clock', { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, 0.2);
     return () => {
@@ -275,7 +289,7 @@ export function initHabitats() {
     plates.forEach((p) => {
       const fig = $('.walk-fig', p)!;
       fig.classList.add('blind'); gsap.set(fig, { '--m': 0 });
-      ScrollTrigger.create({ trigger: p, start: 'top 82%', once: true, onEnter: () => { blind(p, 1.2); gsap.from($$('.walk-body > *', p), { y: 26, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }); } });
+      ScrollTrigger.create({ trigger: p, start: 'top 82%', once: true, onEnter: () => { blind(p, 1.5); gsap.from($$('.walk-body > *', p), { y: 26, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle' }); } });
     });
   });
 }
@@ -299,95 +313,38 @@ export function buildOdometer(el: HTMLElement, initial: string) {
   return set;
 }
 
-/* ================= SPECIES: field index grid ================= */
-const IUCN = ['LC', 'NT', 'VU', 'EN', 'CR'];
-const ST_COL: Record<string, string> = { CR: '#f2a07a', EN: '#f3c58a', VU: '#e8dc9a', LC: '#c9dca6', NT: '#dcdca0' };
+/* ================= SPECIES: field guide cards =================
+   Six cards, photo on the front, field notes on the back. Pointing at a card (or focusing it) turns it over;
+   a click keeps it turned. Nothing moves around the grid, so the cards stay where you found them. */
 export function initSpecies() {
   const grid = $('[data-sp]');
   if (!grid) return;
-  const cards = $$<HTMLElement>('.sp-card', grid);
-  const read = $('.sp-read', grid);
-  const latin = $('[data-read-latin]', grid)!;
-  const status = $('[data-read-status]', grid)!;
-  const mark = $('[data-read-mark]', grid)!;
-  const scale = $$<HTMLElement>('.sp-scale span', grid);
-  const wide = () => window.innerWidth >= 1024;
-  let cur: HTMLElement | null = null;
-
-  const readout = (card: HTMLElement, animate: boolean) => {
-    const st = card.dataset.status!;
-    const k = IUCN.indexOf(st);
-    read?.style.setProperty('--k', String(k));
-    read?.style.setProperty('--st', ST_COL[st]);
-    scale.forEach((s, i) => s.classList.toggle('on', i === k));
-    status.textContent = card.dataset.label!;
-    if (!animate || env.reduced) { latin.textContent = card.dataset.latin!; return; }
-    gsap.timeline()
-      .to(latin, { yPercent: -110, duration: 0.25, ease: 'quiet' })
-      .call(() => { latin.textContent = card.dataset.latin!; })
-      .fromTo(latin, { yPercent: 110 }, { yPercent: 0, duration: 0.55, ease: 'settle' });
-    gsap.fromTo(status, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'settle', delay: 0.15 });
+  const cards = $$<HTMLElement>('.spc', grid);
+  const hoverable = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const set = (card: HTMLElement, on: boolean) => {
+    card.classList.toggle('is-flipped', on);
+    $('.spc-btn', card)!.setAttribute('aria-expanded', String(on));
   };
-  const big = () => cards.find((c) => c.dataset.slot === '0')!;
-  let busy = false, sx = 0, sy = 0, armed = true;
-  const open = (card: HTMLElement, animate = true) => {
-    if (cur === card) return;
-    const prevBig = big();
-    cur = card;
-    // bento focus: the chosen card takes the large slot, the large one takes the chosen card's slot
-    const swap = wide() && card !== prevBig;
-    const state = swap && animate && !env.reduced ? Flip.getState(cards, { props: 'borderRadius' }) : null;
-    if (swap) { const s0 = card.dataset.slot!; card.dataset.slot = '0'; prevBig.dataset.slot = s0; }
-    cards.forEach((c) => {
-      const on = c === card;
-      c.classList.toggle('is-open', on);
-      $('button', c)!.setAttribute('aria-expanded', String(on));
-    });
-    if (state) {
-      busy = true; armed = false;
-      Flip.from(state, { duration: 0.8, ease: 'settle', absolute: true, zIndex: 3, onComplete: () => { busy = false; } });
-    }
-    readout(card, animate);
-  };
-  open(cards.find((c) => c.classList.contains('is-open')) || cards[0], false);
-
   cards.forEach((card) => {
-    $('button', card)!.addEventListener('click', () => open(card));
-    // on hover, but only after the pointer has really moved since the last swap: otherwise the card that slides
-    // in under a still pointer would swap straight back
-    card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && wide() && !busy && armed) open(card); });
-    if (env.finePointer && !env.reduced) {
-      card.addEventListener('pointermove', (e) => {
-        const b = card.getBoundingClientRect();
-        card.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
-        card.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
-      });
-      card.addEventListener('pointerleave', () => { card.style.setProperty('--px', '0'); card.style.setProperty('--py', '0'); });
-    }
-  });
-  grid.addEventListener('pointermove', (e) => {
-    if (armed || busy) { sx = e.clientX; sy = e.clientY; return; }
-    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 28) {
-      armed = true;
-      const under = (e.target as HTMLElement).closest('.sp-card') as HTMLElement | null;
-      if (under && under !== cur && wide()) open(under);
-    }
+    const btn = $<HTMLButtonElement>('.spc-btn', card)!;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    btn.addEventListener('click', () => {
+      const keep = !card.classList.contains('is-kept');
+      card.classList.toggle('is-kept', keep);
+      set(card, keep || (hoverable() && card.matches(':hover')));
+    });
+    card.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(t); t = setTimeout(() => set(card, true), 60); });
+    card.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(t); if (!card.classList.contains('is-kept')) set(card, false); });
+    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) set(card, true); });
+    btn.addEventListener('blur', () => { if (!card.classList.contains('is-kept')) set(card, false); });
   });
 
   if (env.reduced) return;
-  // diagonal wipe: a triangle whose long edge sweeps from the top-left corner, staggered by grid position
-  const POS: Record<string, number> = { 0: 0, 1: 1, 4: 1, 2: 2, 5: 2, 3: 3 };
-  const order = [...cards].sort((a, b) => POS[a.dataset.slot!] - POS[b.dataset.slot!]);
-  const tl = gsap.timeline({ scrollTrigger: { trigger: grid, start: 'top 78%', once: true } });
-  order.forEach((c) => {
-    const d = POS[c.dataset.slot!] * 0.12;
-    tl.fromTo(c, { clipPath: 'polygon(0% 0%, 0% 0%, 0% 0%)' }, { clipPath: 'polygon(0% 0%, 210% 0%, 0% 210%)', duration: 1.25, ease: 'architect', clearProps: 'clipPath' }, d);
-    tl.from($('.sp-ph', c), { scale: 1.35, duration: 1.7, ease: 'settle', clearProps: 'scale' }, d);
-    tl.from($('.sp-h button', c), { y: 30, autoAlpha: 0, duration: 0.9, ease: 'settle' }, d + 0.45);
+  gsap.fromTo(cards, { clipPath: 'inset(100% 0% 0% 0% round 8px)', y: 40 }, {
+    clipPath: 'inset(0% 0% 0% 0% round 8px)', y: 0, duration: 1.2, ease: 'architect', stagger: { each: 0.09, grid: 'auto', from: 'start' }, clearProps: 'clipPath,transform',
+    scrollTrigger: { trigger: grid, start: 'top 82%', once: true },
   });
-  if (read) tl.from(read, { clipPath: 'inset(100% 0 0 0)', duration: 1, ease: 'architect', clearProps: 'clipPath' }, 0.5)
-    .from(mark, { xPercent: -400, duration: 1.4, ease: 'settle' }, 1.0);
-  tl.from('.sp-lead', { y: 24, autoAlpha: 0, duration: 1, ease: 'settle' }, 0.3);
+  gsap.from($$('.spc-ph', grid), { scale: 1.25, duration: 1.8, ease: 'settle', stagger: 0.09, clearProps: 'scale', scrollTrigger: { trigger: grid, start: 'top 82%', once: true } });
 }
 
 /* ================= MARQUEE: speed follows the scroll ================= */
@@ -466,15 +423,15 @@ export function initStack() {
   });
 }
 
-/* ================= DAYS: programme board (filters, card file, detail panel) ================= */
+/* ================= DAYS: programme board (filters, photo slats, detail panel) ================= */
 const CAT: Record<string, string> = { sea: 'Sea', forest: 'Land', learn: 'Learn', rest: 'Rest' };
 export function initDays() {
   const list = $('[data-exp-list]');
-  const cf = $('[data-cfile]');
+  const cf = $('[data-slats]');
   if (!list || !cf) return;
   const rows = $$<HTMLElement>('.exp', list);
-  const slots = $$<HTMLElement>('.cf-slot', cf);
-  const hits = slots.map((s) => $<HTMLButtonElement>('.cf-hit', s)!);
+  const slots = $$<HTMLElement>('.slat', cf);
+  const hits = slots.map((s) => $<HTMLButtonElement>('.slat-hit', s)!);
   const chips = $$<HTMLButtonElement>('.chip');
   const dp = $('[data-dp]')!;
   const f = (k: string) => $('[data-dp-' + k + ']', dp)!;
@@ -506,50 +463,54 @@ export function initDays() {
   };
   fill(0, false);
 
-  /* ---- card lift ---- */
-  const LIFT = [44, 15, 5];
-  let up = -1;
+  /* ---- slats: the one under the pointer opens wide, otherwise the pinned one, otherwise the first shown ---- */
+  let hover = -1;
   const visible = () => slots.filter((s) => !s.classList.contains('is-out'));
-  const lift = (n: number) => {
-    if (n === up) return;
-    up = n;
-    const vis = visible();
-    const at = n < 0 ? -1 : vis.indexOf(slots[n]);
-    slots.forEach((s, i) => {
-      const k = vis.indexOf(s);
-      const d = at < 0 || k < 0 ? 99 : Math.abs(k - at);
-      s.style.setProperty('--lift', String(LIFT[d] ?? 0));
-      s.classList.toggle('is-up', i === n);
-    });
+  const openIdx = () => (hover >= 0 ? hover : pinned >= 0 ? pinned : slots.indexOf(visible()[0]));
+  const sync = () => {
+    const o = openIdx();
+    slots.forEach((s, i) => s.classList.toggle('is-open', i === o));
+    if (o >= 0) fill(o);
   };
   const pin = (i: number) => {
     pinned = pinned === i ? -1 : i;
     slots.forEach((s, k) => s.classList.toggle('is-pinned', k === pinned));
+    hits.forEach((h, k) => h.setAttribute('aria-pressed', String(k === pinned)));
     dp.classList.toggle('is-locked', pinned >= 0);
+  };
+  // a short delay stops the row from flapping while the pointer sweeps across several slats
+  let hoverT: ReturnType<typeof setTimeout> | undefined;
+  const setHover = (i: number, now = false) => {
+    clearTimeout(hoverT);
+    if (now) { hover = i; sync(); return; }
+    hoverT = setTimeout(() => { hover = i; sync(); }, 70);
   };
   slots.forEach((s, i) => {
     const hit = hits[i];
-    hit.addEventListener('pointerenter', () => { lift(i); if (wide()) fill(i); });
-    hit.addEventListener('focus', () => { lift(i); fill(i); });
-    hit.addEventListener('blur', () => lift(-1));
+    hit.addEventListener('pointerenter', (e) => { if (wide() && e.pointerType !== 'touch') setHover(i); });
+    hit.addEventListener('focus', () => { if (wide()) setHover(i, true); });
+    hit.addEventListener('blur', () => { if (wide()) setHover(-1, true); });
     hit.addEventListener('click', () => {
-      if (wide()) { pin(i); fill(i); return; }
+      if (wide()) { pin(i); setHover(i, true); return; }
       const row = rows[i];
       scrollToTarget(row, -window.innerHeight * 0.3);
       row.classList.remove('is-flash'); void row.offsetWidth; row.classList.add('is-flash');
     });
   });
-  cf.addEventListener('pointerleave', () => { lift(-1); if (pinned >= 0) fill(pinned); });
+  cf.addEventListener('pointerleave', () => setHover(-1));
+  cf.addEventListener('keydown', (e) => {
+    if (!wide() || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    const vis = visible(), at = vis.indexOf(slots[openIdx()]);
+    const next = vis[(at + (e.key === 'ArrowRight' ? 1 : -1) + vis.length) % vis.length];
+    e.preventDefault(); hits[slots.indexOf(next)].focus();
+  });
+  sync();
   const tabs = () => hits.forEach((h, i) => (h.tabIndex = wide() && !slots[i].classList.contains('is-out') ? 0 : -1));
   tabs();
   window.addEventListener('resize', tabs);
 
   /* ---- filters: gooey chips. A picked chip turns solid and melts into the count pill; the cards close up ---- */
-  const restack = () => {
-    const vis = visible();
-    vis.forEach((s, k) => s.style.setProperty('--i', String(k)));
-    cf.style.setProperty('--mid', String((vis.length - 1) / 2));
-  };
+  const restack = () => sync();
   const box = $('[data-chips]')!, goo = $('.gc-goo', box)!, pill = $('[data-gc-pill]', box)!, rest = $('[data-gc-rest]', box)!;
   const clear = $<HTMLButtonElement>('[data-gc-clear]', box)!, num = $('[data-gc-num]', box)!;
   const picked = new Set<string>();
@@ -567,10 +528,10 @@ export function initDays() {
     const state = env.reduced || wide() ? null : Flip.getState(rows);
     rows.forEach((r) => r.classList.toggle('is-hidden', picked.size > 0 && !picked.has(r.dataset.cat!)));
     slots.forEach((s, i) => s.classList.toggle('is-out', rows[i].classList.contains('is-hidden')));
-    restack(); tabs();
+    tabs();
     if (pinned >= 0 && slots[pinned].classList.contains('is-out')) pin(pinned);
-    const first = slots.findIndex((s) => !s.classList.contains('is-out'));
-    if (pinned < 0) fill(first);
+    if (hover >= 0 && slots[hover].classList.contains('is-out')) hover = -1;
+    sync();
     const n = rows.filter((r) => !r.classList.contains('is-hidden')).length;
     roll(n);
     announce(n + ' activities shown');
@@ -619,18 +580,19 @@ export function initDays() {
   restack();
 
   if (env.reduced) return;
-  /* ---- entrance: cards are dealt in from the right, panel rises ---- */
-  cf.classList.add('cf-intro');
-  slots.forEach((s) => s.style.setProperty('--in', '0'));
-  ScrollTrigger.create({
-    trigger: cf, start: 'top 78%', once: true,
-    onEnter: () => {
-      slots.forEach((s, i) => {
-        const o = { v: 0 };
-        gsap.to(o, { v: 1, duration: 1.15, delay: 0.06 * (slots.length - 1 - i), ease: 'settle', onUpdate: () => s.style.setProperty('--in', o.v.toFixed(4)), onComplete: () => { if (i === 0) cf.classList.remove('cf-intro'); } });
-      });
-    },
-  });
+  /* ---- entrance: the slats rise out of the floor one after another, then the first one opens ---- */
+  if (wide()) {
+    const cards = slots.map((s) => $('.slat-card', s)!);
+    gsap.set(cards, { clipPath: 'inset(100% 0% 0% 0% round 8px)' });
+    slots.forEach((s) => s.classList.remove('is-open'));
+    ScrollTrigger.create({
+      trigger: cf, start: 'top 80%', once: true,
+      onEnter: () => {
+        gsap.to(cards, { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 1.1, ease: 'architect', stagger: 0.045, onComplete: () => gsap.set(cards, { clearProps: 'clipPath' }) });
+        gsap.delayedCall(0.55, sync);
+      },
+    });
+  }
   gsap.from([pill, ...$$('.chip', rest), dp], { y: 28, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: dp.parentElement!, start: 'top 70%', once: true } });
   if (!wide()) gsap.from(rows, { y: 36, autoAlpha: 0, duration: 1, stagger: 0.05, ease: 'settle', scrollTrigger: { trigger: list, start: 'top 85%', once: true } });
 }
@@ -785,15 +747,15 @@ export function initBoard() {
   mm.add('(min-width: 1024px) and (hover: hover)', () => {
     document.documentElement.classList.remove('no-board');
     // lay tiles out on a loose 6-column grid with offsets
-    const colW = 300, gap = 36, cols = 6;
+    const colW = 300, gap = 48, cols = 6;
     const heights: number[] = Array.from({ length: cols }, (_, i) => (i % 2 ? 120 : 20));
     tiles.forEach((t, i) => {
       const r = ($('.ph', t)!.style.getPropertyValue('--r') || '1/1').split('/').map(Number);
-      const w = colW * (i % 5 === 0 ? 1.25 : 1);
-      const h = (w * r[1]) / r[0];
+      const w = colW * (i % 5 === 0 ? 1.1 : 1);
+      const h = ((w - 20) * r[1]) / r[0] + 10 + 41; // photo inside the polaroid frame plus its caption strip
       const c = heights.indexOf(Math.min(...heights));
       t.style.width = `${w}px`;
-      gsap.set(t, { x: 40 + c * (colW + gap) + (i % 3) * 14, y: heights[c] });
+      gsap.set(t, { x: 40 + c * (colW + gap) + (i % 3) * 8, y: heights[c] });
       heights[c] += h + gap + (i % 4) * 18;
     });
     const W = 40 + cols * (colW + gap) + 120, H = Math.max(...heights) + 60;
@@ -1014,26 +976,30 @@ export function initFaq() {
 export function initFooter() {
   const foot = $('[data-footer]'), mark = $('[data-wordmark]');
   if (!foot || !mark) return;
+  const wm = $('.wm', mark) as HTMLElement, brand = mark.parentElement as HTMLElement, grid = $('.foot-grid', foot) as HTMLElement | null;
+  // the wordmark fills its own column (top left), not the whole footer
   const fit = () => {
-    mark.style.fontSize = '20vw';
-    const target = foot.clientWidth * 0.97;
-    mark.style.fontSize = `${(parseFloat(getComputedStyle(mark).fontSize) * target) / (mark.scrollWidth || 1)}px`;
-    void 0;
+    mark.style.fontSize = '100px';
+    const w = wm.getBoundingClientRect().width || 1;
+    mark.style.fontSize = `${Math.min(240, (100 * brand.clientWidth * 0.995) / w)}px`;
     foot.classList.toggle('is-curtain', foot.offsetHeight < window.innerHeight * 0.95);
     queueRefresh();
   };
+  fit();
   document.fonts?.ready.then(fit);
   document.fonts?.addEventListener?.('loadingdone', fit);
   let rw = window.innerWidth;
   window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fit(); } });
   if (env.reduced) return;
-  gsap.from($$('span', mark), { yPercent: 110, rotate: 8, duration: 1.4, stagger: 0.06, ease: 'settle', scrollTrigger: { trigger: mark, start: 'top 98%', once: false, toggleActions: 'play none none reverse' } });
+  const st = (trigger: Element, start: string) => ({ trigger, start, toggleActions: 'play none none reverse' });
+  gsap.from($$('span', wm), { yPercent: 110, rotate: 8, duration: 1.4, stagger: 0.06, ease: 'settle', scrollTrigger: st(mark, 'top 96%') });
+  gsap.from([$('.foot-line', foot), $('.foot-coord', foot)], { y: 18, autoAlpha: 0, duration: 1.1, stagger: 0.1, ease: 'settle', delay: 0.35, scrollTrigger: st(mark, 'top 96%') });
+  if (grid) {
+    gsap.fromTo(grid, { '--rule': 0 }, { '--rule': 1, duration: 1.4, ease: 'architect', scrollTrigger: st(grid, 'top 94%') });
+    gsap.from($$(':scope > *', grid), { y: 24, autoAlpha: 0, duration: 1.1, stagger: 0.08, ease: 'settle', delay: 0.2, scrollTrigger: st(grid, 'top 94%') });
+  }
 }
 
-
-/* ================= DAYS: card file of the thirteen activities =================
-   Cards stand in a row like an index drawer. The card under the pointer rises out of the file at once and
-   its neighbours lift a little; the hit areas never move, so a raised card cannot slip out from under the pointer. */
 
 /* ================= HANDOFF: picture grows to full screen, then the dark gallery panel rolls down over it ================= */
 export function initHandoff() {
