@@ -12,6 +12,7 @@ import { splitHeads, standardReveals, photoReveals, counters, scrubWords } from 
 import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt, initDrawer, initLightbox } from './fx/ui';
 import { initTrails, initTypewriter, initTabs, initParting, initMap, initDecks, initSpecies, initMarquee, initStack, initDays, initReef, initReel, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initHandoff, initTiers } from './fx/sections';
 import { initForms } from './fx/forms';
+import { initScrollbar } from './fx/scrollbar';
 
 const root = document.documentElement;
 if (env.reduced) root.classList.add('reduced');
@@ -20,6 +21,7 @@ if (location.search.includes('chips')) root.classList.add('show-chips');
 initTheme();
 initMedia();
 startScroll();
+initScrollbar();
 const hero = initHero();
 initNav();
 initMenu();

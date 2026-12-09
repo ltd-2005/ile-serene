@@ -8,6 +8,27 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(-
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
+
+/* ---------- scrollbar ----------
+   The page's native scrollbar is hidden once JS runs (html.has-sb) and replaced by .sb, a thin bar that floats over the
+   right edge and never disappears. It takes no width, so locking the page (menu, drawer, lightbox) never changes the
+   layout width and nothing shifts. Inner panels keep a slim native scrollbar in the same colours. */
+html.has-sb { scrollbar-width: none; -ms-overflow-style: none; }
+html.has-sb::-webkit-scrollbar, html.has-sb body::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.sb { --sb-w: 6px; position: fixed; top: 6px; right: 3px; bottom: 6px; z-index: 70; width: 14px; display: flex; justify-content: center; touch-action: none; }
+.sb::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; border-radius: 999px; background: rgb(128 128 116 / 0.2); transition: width var(--d1) var(--e-out), margin var(--d1) var(--e-out), background-color var(--d1) var(--e-quiet); }
+.sb-thumb { position: absolute; top: 0; left: 50%; width: var(--sb-w); margin-left: calc(var(--sb-w) / -2); border-radius: 999px; background: rgb(38 43 30 / 0.55); box-shadow: 0 0 0 1px rgb(246 243 236 / 0.55); will-change: transform; transition: width var(--d1) var(--e-out), margin var(--d1) var(--e-out), background-color var(--d1) var(--e-quiet); }
+.sb:hover, .sb.is-drag { --sb-w: 10px; }
+.sb:hover::before, .sb.is-drag::before { width: 10px; margin-left: -5px; background: rgb(128 128 116 / 0.16); }
+.sb:hover .sb-thumb, .sb.is-drag .sb-thumb { background: var(--accent); }
+:root[data-theme='dark'] .sb-thumb { background: rgb(237 234 224 / 0.5); box-shadow: 0 0 0 1px rgb(20 23 15 / 0.55); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .sb-thumb { background: rgb(237 234 224 / 0.5); box-shadow: 0 0 0 1px rgb(20 23 15 / 0.55); } }
+.lenis-stopped .sb { pointer-events: none; }
+@media (hover: none) { .sb { width: 8px; right: 2px; } .sb { --sb-w: 4px; } }
+.drawer-panel, .menu-inner { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, currentColor 40%, transparent) transparent; }
+.drawer-panel::-webkit-scrollbar, .menu-inner::-webkit-scrollbar { width: 8px; }
+.drawer-panel::-webkit-scrollbar-thumb, .menu-inner::-webkit-scrollbar-thumb { border-radius: 999px; background: color-mix(in oklab, currentColor 40%, transparent); border: 2px solid transparent; background-clip: padding-box; }
+.drawer-panel::-webkit-scrollbar-track, .menu-inner::-webkit-scrollbar-track { background: transparent; }
 body {
   margin: 0;
   font-family: var(--f-body);
