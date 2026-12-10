@@ -29,6 +29,7 @@ export function initHero() {
     const gap = clamp(H * 0.05, 24, 48);
     top = Math.min(copy.offsetTop + copy.offsetHeight + gap, H - 150);
   };
+  let writePan: (() => void) | null = null;
   const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
   const apply = () => {
     const e = ease(clamp(st.p / 0.82, 0, 1));
@@ -44,6 +45,7 @@ export function initHero() {
     shade.style.opacity = String(e);
     cap.style.opacity = String(clamp((st.p - 0.75) / 0.25, 0, 1));
     header?.classList.toggle('over-photo', st.p > 0.55);
+    writePan?.();
   };
   measure();
   apply();
@@ -114,6 +116,27 @@ export function initHero() {
       wake();
     }, { passive: true });
     hero.addEventListener('pointerleave', () => { wins.forEach((w) => { w.tx = 0; w.ty = 0; }); wake(); });
+  }
+
+  /* ---------- the photo behind the window pans gently against the pointer ---------- */
+  // It moves the <picture>, so the scroll scale on the <img> stays as it is. The photo is scaled 1.14 while the
+  // window is small, which leaves ~7% spare on every side; the pan fades out as the window opens to full screen.
+  const picEl = $('picture', pic);
+  if (picEl && env.finePointer && !env.reduced) {
+    const o = { x: 0, y: 0 };
+    let last = '';
+    writePan = () => {
+      const k = 1 - ease(clamp(st.p / 0.82, 0, 1));
+      const t = `translate3d(${(o.x * k).toFixed(1)}px, ${(o.y * k).toFixed(1)}px, 0)`;
+      if (t !== last) { last = t; picEl.style.transform = t; }
+    };
+    const qx = gsap.quickTo(o, 'x', { duration: 1.6, ease: 'power3.out', onUpdate: writePan });
+    const qy = gsap.quickTo(o, 'y', { duration: 1.6, ease: 'power3.out', onUpdate: writePan });
+    hero.addEventListener('pointermove', (e) => {
+      const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
+      qx(-nx * 44); qy(-ny * 26);
+    }, { passive: true });
+    hero.addEventListener('pointerleave', () => { qx(0); qy(0); });
   }
 
   /* ---------- headline letters shy away from the pointer and spring back ---------- */

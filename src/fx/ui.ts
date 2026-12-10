@@ -132,7 +132,7 @@ export function initMenu() {
 /* ---------- custom cursor (fine pointers, 1024px and up) ---------- */
 // anything you can click, plus the things that answer the mouse (hero letters, image trail, tilting tiers, cards that
 // lift or swipe): over these the dot grows into a larger ring (see .is-link in base.css)
-const HOT = '.sb-thumb, a, button, label, summary, select, [role=tab], [role=button], .hero-title, [data-trail], [data-glow], .tier, .spc, .villa-card, .exp, .q';
+const HOT = '.sb-thumb, a, button, label, summary, select, [role=tab], [role=button], .hero-title, [data-trail], [data-glow], .tier, .spc, .villa-card, .exp, .q, [data-wordmark]';
 
 export function initCursor() {
   if (!env.finePointer || env.reduced) return;

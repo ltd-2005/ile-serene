@@ -13,6 +13,7 @@ import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt,
 import { initTrails, initTypewriter, initTabs, initParting, initMap, initDecks, initSpecies, initMarquee, initStack, initDays, initReef, initReel, initLoop, initSupport, initMonths, initIslandClock, initFaq, initFooter, initHandoff, initTiers } from './fx/sections';
 import { initForms } from './fx/forms';
 import { initScrollbar } from './fx/scrollbar';
+import { initDepth } from './fx/depth';
 
 const root = document.documentElement;
 if (env.reduced) root.classList.add('reduced');
@@ -70,6 +71,7 @@ fontsIn.then(async () => {
   initMonths();
   initFaq();
   initFooter();
+  initDepth();
   ScrollTrigger.sort();
   ScrollTrigger.refresh();
   watchLayout();
