@@ -1029,7 +1029,7 @@ export function initFooter() {
   window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; fit(); } });
   if (env.reduced) return;
   const st = (trigger: Element, start: string) => ({ trigger, start, toggleActions: 'play none none reverse' });
-  gsap.from($$('span', wm), { yPercent: 110, rotate: 8, duration: 1.4, stagger: 0.06, ease: 'settle', scrollTrigger: st(mark, 'top 96%') });
+  // the wordmark's letters are moved by the scroll itself (kineticWordmark in depth.ts)
   gsap.from([$('.foot-line', foot), $('.foot-coord', foot)], { y: 18, autoAlpha: 0, duration: 1.1, stagger: 0.1, ease: 'settle', delay: 0.35, scrollTrigger: st(mark, 'top 96%') });
   initWindow();
   if (grid) {

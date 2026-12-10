@@ -829,3 +829,14 @@ main { position: relative; z-index: 2; }
 /* handoff: the frame is a clip on a full-stage picture layer, so growing it never repaints the photo */
 .ho-live .ho-img.is-clip { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; }
 .ho-live .ho-img.is-clip .ho-ph { right: auto; bottom: auto; transform-origin: 50% 50%; will-change: transform; }
+
+/* ============ DEPTH AND PRINT (depth.ts) ============
+   Halftone prints are canvases painted once over their photo; the wordmark's letters stretch from the baseline. */
+.ph > .ht { position: absolute; inset: -6% 0; width: 100%; height: 112%; z-index: 2; opacity: 0; transition: opacity 0.6s var(--e-quiet); pointer-events: none; }
+.ph.is-printed > .ht { opacity: 1; }
+.news[data-dots] { position: relative; isolation: isolate; overflow: hidden; }
+.ht-dots { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: rgb(200 212 156 / 0.16); }
+.wordmark.is-kinetic .wm > span, .wm-i { display: inline-block; transform-origin: 50% 100%; }
+.wordmark.is-kinetic .wm > span { will-change: transform; }
+.hero-pic > picture { position: absolute; inset: 0; display: block; will-change: transform; }
+.foot-window.is-pan .fw-ph > img { scale: 1.06; }
