@@ -52,7 +52,12 @@ export function splitHeads() {
     };
     gsap.to(st, {
       n: N, duration: Math.min(1.7, Math.max(0.8, N * 0.034)), ease: 'none', onUpdate: paint,
-      onComplete: () => { paint(); h.classList.add('is-typed'); },
+      onComplete: () => {
+        paint(); h.classList.add('is-typed');
+        // once the caret has blinked out, the letters go back to plain text: no per-letter positioning or opacity
+        // left behind, so a typed head never splits into dozens of tiny layers when something moves beneath it
+        setTimeout(() => { h.classList.remove('is-typing'); chars[N - 1]?.classList.remove('is-caret'); }, 2600);
+      },
       scrollTrigger: { trigger: h, start: 'top 86%', once: true },
     });
   });
@@ -101,7 +106,9 @@ export function photoReveals() {
   // drift: the tint/photo inside each frame moves against the scroll
   if (env.reduced || env.lowPower) return;
   $$<HTMLElement>('.villa-img, .arch').forEach((el) => {
-    gsap.fromTo(el, { '--py': '-28px' }, { '--py': '28px', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } });
+    gsap.fromTo(el, { '--py': '-28px' }, { '--py': '28px', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true,
+      // the tint and photo get their own layers only while the frame is on screen and drifting
+      onToggle: (self) => el.classList.toggle('is-drift', self.isActive) } });
   });
 }
 

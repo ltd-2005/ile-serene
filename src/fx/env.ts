@@ -8,7 +8,9 @@ import { InertiaPlugin } from 'gsap/InertiaPlugin';
 import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, Flip, CustomEase, Draggable, InertiaPlugin);
-gsap.config({ force3D: true, nullTargetWarn: false });
+// force3D 'auto' (GSAP's default): a tweened element is a GPU layer only while it moves, then drops back to a plain
+// 2D transform. 'true' left every element that had ever been revealed as its own layer for the rest of the visit.
+gsap.config({ force3D: 'auto', nullTargetWarn: false });
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 CustomEase.create('architect', '0.76,0,0.24,1');
@@ -39,7 +41,10 @@ export function startScroll() {
   if (env.reduced) return;
   lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true, anchors: false });
   lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((t) => lenis?.raf(t * 1000));
+  // prioritized: Lenis moves the page at the very start of each tick, while the layout from the last frame is still
+  // clean, so its scrollTo and ScrollTrigger's scroll read cost nothing. Added at the end (the default), they ran after
+  // every tween had written its styles and each forced a full style and layout pass on every scrolling frame.
+  gsap.ticker.add((t) => lenis?.raf(t * 1000), false, true);
   gsap.ticker.lagSmoothing(0);
 }
 

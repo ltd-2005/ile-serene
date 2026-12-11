@@ -161,14 +161,19 @@ dl dt { font-family: var(--f-body); font-size: 13px; font-weight: 500; letter-sp
   background:
     radial-gradient(120% 80% at 70% 100%, var(--b) 0%, transparent 70%),
     linear-gradient(180deg, var(--a), color-mix(in oklab, var(--a) 38%, var(--b)) 62%, var(--b));
-  transform: translate3d(0, var(--py, 0px), 0) scale(1.06);
+  transform: translate(0, var(--py, 0px)) scale(1.06);
 }
 .ph::after {
   content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: soft-light; opacity: 0.5;
   background: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.10) 0 1px, transparent 1px 22px);
 }
-.ph > img { position: absolute; inset: -6% 0; width: 100%; height: 112%; object-fit: cover; z-index: 1; opacity: 0; transition: opacity 0.45s var(--e-quiet); transform: translate3d(0, var(--py, 0px), 0); }
+.ph > img { position: absolute; inset: -6% 0; width: 100%; height: 112%; object-fit: cover; z-index: 1; opacity: 0; transition: opacity 0.45s var(--e-quiet); transform: translate(0, var(--py, 0px)); }
 .ph > img.is-in { opacity: 1; }
+/* Still frames paint with the page (2D transform, no layer of their own). Only frames whose photo drifts with the
+   scroll get GPU layers, and only while they are near the screen (.is-drift is set by reveals.ts). A 3D transform on
+   every frame made ~4 layers per photo (tint, photo, stripes and caption by overlap): up to 230 layers on a phone. */
+.ph.is-drift::before { transform: translate3d(0, var(--py, 0px), 0) scale(1.06); will-change: transform; }
+.ph.is-drift > img { transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
 .ph.has-img::after, .ph.has-img .ph-cap { display: none; }
 .ph-cap {
   position: absolute; left: 12px; bottom: 10px; z-index: 2; max-width: calc(100% - 24px);
@@ -212,7 +217,8 @@ dl dt { font-family: var(--f-body); font-size: 13px; font-weight: 500; letter-sp
 .site-header.over-photo { color: var(--on-photo); }
 .site-header.is-hidden { transform: translateY(-110%); }
 .bar { height: 72px; display: flex; align-items: center; gap: 24px; padding-inline: var(--m); }
-.site-header::before { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--bg) 78%, transparent); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid var(--line); opacity: 0; transition: opacity var(--d2) var(--e-quiet); }
+/* a solid tint instead of a backdrop blur: the blur re-filtered everything under the header on every scrolling frame */
+.site-header::before { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--bg) 93%, transparent); border-bottom: 1px solid var(--line); opacity: 0; transition: opacity var(--d2) var(--e-quiet); }
 .site-header.is-solid { color: var(--ink); }
 .site-header.is-solid::before { opacity: 1; }
 .brand { position: relative; display: flex; align-items: center; gap: 12px; font-family: var(--f-display); font-weight: 400; font-size: 21px; letter-spacing: 0.16em; text-transform: uppercase; font-optical-sizing: auto; }
