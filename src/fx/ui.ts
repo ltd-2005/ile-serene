@@ -52,12 +52,16 @@ export function initNav() {
   // hide on fast scroll down, return on up; frost after leaving the hero
   let lastY = 0;
   const sheet = $('.sheet');
+  // where the page sheet starts, measured on refresh rather than on every scroll update (that read forced a layout)
+  let hero = window.innerHeight * 0.85;
+  const measureHero = () => { hero = sheet ? sheet.offsetTop : window.innerHeight * 0.85; };
+  measureHero();
+  ScrollTrigger.addEventListener('refresh', measureHero);
   ScrollTrigger.create({
     start: 0, end: 'max',
     onUpdate: (self) => {
       const y = self.scroll();
       // the header frosts once the page sheet (everything after the hero photo) reaches it
-      const hero = sheet ? sheet.offsetTop : window.innerHeight * 0.85;
       header.classList.toggle('is-solid', y > hero - 72);
       const v = self.getVelocity();
       if (y > hero && v > 300) header.classList.add('is-hidden');

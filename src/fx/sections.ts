@@ -168,7 +168,7 @@ export function initParting() {
         if (v !== moved.get(e)) { moved.set(e, v); out.push([e, sign * v]); }
       });
     });
-    out.forEach(([e, x]) => (e.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`));
+    out.forEach(([e, x]) => (e.style.transform = `translateX(${x.toFixed(1)}px)`)); // 2D: a layer only while live (will-change)
     return moving;
   };
   const tick = (now: number) => {
@@ -204,7 +204,7 @@ export function initParting() {
       render();
     },
   });
-  ScrollTrigger.create({ trigger: box, start: 'top bottom', end: 'bottom top', onToggle: (self) => { live = self.isActive; wake(); }, onUpdate: wake, onRefresh: render });
+  ScrollTrigger.create({ trigger: box, start: 'top bottom', end: 'bottom top', onToggle: (self) => { live = self.isActive; box.classList.toggle('is-live', live); wake(); }, onUpdate: wake, onRefresh: render });
 }
 
 export function initMap() {

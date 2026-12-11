@@ -26,20 +26,25 @@ export function initScrollbar() {
     lastY = -1;
   };
   const place = () => {
-    const y = max > 0 ? Math.round(((trackH - thumbH) * Math.min(max, Math.max(0, window.scrollY))) / max) : 0;
+    const y = max > 0 ? Math.round(((trackH - thumbH) * Math.min(max, Math.max(0, lenis ? lenis.animatedScroll : nativeY))) / max) : 0;
     if (y === lastY) return; // skip writes when nothing moved
     lastY = y;
     thumb.style.transform = `translate3d(0, ${y}px, 0)`;
   };
 
-  // page height changes (late photos, an opened answer, Days slats) resize the thumb; checked once per frame, cheaply
+  // The thumb follows the scroll position Lenis already knows (or the one the last scroll event saw), and the page
+  // height is re-measured only when a ResizeObserver says it changed (late photos, an opened answer, Days slats).
+  // Reading scrollHeight or scrollY here, after the tweens have written their styles, forced a layout every frame.
+  let nativeY = window.scrollY, dirty = true;
+  window.addEventListener('scroll', () => { nativeY = window.scrollY; }, { passive: true });
+  const ro = new ResizeObserver(() => { dirty = true; });
+  ro.observe(document.body);
+  window.addEventListener('resize', () => { dirty = true; }, { passive: true });
   const tick = () => {
-    const h = root.scrollHeight;
-    if (h !== lastH) { lastH = h; measure(); }
+    if (dirty) { dirty = false; const h = root.scrollHeight; if (h !== lastH) { lastH = h; measure(); } }
     place();
   };
   gsap.ticker.add(tick);
-  window.addEventListener('resize', () => { lastH = -1; }, { passive: true });
 
   const locked = () => !!lenis?.isStopped || root.classList.contains('lenis-stopped');
   const toY = (y: number) => {

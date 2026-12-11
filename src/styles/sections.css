@@ -443,7 +443,8 @@ main { position: relative; z-index: 2; }
 .part-img { position: sticky; top: calc(50vh - 90px); z-index: 1; width: 136px; height: 180px; aspect-ratio: auto; margin: 0 auto -180px; box-shadow: var(--shadow-photo); }
 .part-text { position: relative; z-index: 2; max-width: 23ch; margin: 0 auto; text-align: center; font-family: var(--f-display); font-weight: 360; font-size: clamp(26px, 2.7vw, 44px); line-height: 1.12; letter-spacing: -0.012em; color: var(--head-soft); padding: calc(var(--ph) * 1.4 + 4vh) 0 calc(var(--ph) * 0.45 + 0.5em); }
 .part-text b, .part-text .is-b { font-weight: 400; color: var(--head); }
-.part-text .pl, .part-text .pr { display: inline-block; will-change: transform; }
+.part-text .pl, .part-text .pr { display: inline-block; }
+.part.is-live .part-text .pl, .part.is-live .part-text .pr { will-change: transform; }
 .reduced .part-img { position: relative; top: auto; margin-bottom: 32px; }
 .reduced .part-text { padding-top: 0; }
 .reduced .part { padding-bottom: 9vh; }

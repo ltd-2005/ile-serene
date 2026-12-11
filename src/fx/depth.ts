@@ -16,35 +16,93 @@ import { $, $$, env, gsap, clamp } from './env';
 type Lum = (u: number, v: number) => number; // brightness 0..1 at a point given as fractions of the box
 type Dots = { cell: number; angle?: number; ink: string; paper?: string; max?: number };
 
+/** A CSS colour as RGBA (0..255, alpha 0..1), read through a canvas so any syntax the browser knows works. */
+let probe: CanvasRenderingContext2D | null = null;
+function rgba(color: string): [number, number, number, number] {
+  probe ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  probe.fillStyle = '#000'; probe.fillStyle = color;
+  const v = String(probe.fillStyle);
+  if (v[0] === '#') return [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16), 1];
+  const m = v.match(/[\d.]+/g);
+  if (/^rgba?\(/.test(v) && m && m.length >= 3) return [+m[0], +m[1], +m[2], m.length > 3 ? +m[3] : 1];
+  probe.clearRect(0, 0, 1, 1); probe.fillRect(0, 0, 1, 1);
+  const d = probe.getImageData(0, 0, 1, 1).data;
+  return [d[0], d[1], d[2], d[3] / 255];
+}
+
+/** Waits for a quiet moment between frames, so long work never holds up a scrolling frame. */
+const idle = () => new Promise<void>((r) => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 250 }) : window.setTimeout(r, 16)));
+const jobs = new WeakMap<HTMLCanvasElement, number>();
+
 /** Paints a halftone of `lum` into the canvas at CSS size w x h: one dot per cell of a rotated grid, the dot's
-    area following the darkness, so the shading is made of dot size alone (as in print). */
-export function paintHalftone(c: HTMLCanvasElement, w: number, h: number, lum: Lum, o: Dots) {
+    area following the darkness, so the shading is made of dot size alone (as in print).
+    The dots are worked out pixel by pixel into an ImageData, a few rows at a time in idle moments, and put on the
+    canvas in one go. Drawing them as thousands of arcs in one path made the browser rasterise the whole path in a
+    single frame: a 100-200 ms stall, usually right while someone was scrolling. */
+export async function paintHalftone(c: HTMLCanvasElement, w: number, h: number, lum: Lum, o: Dots) {
+  const job = (jobs.get(c) || 0) + 1;
+  jobs.set(c, job);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
-  if (c.width !== W) c.width = W;
-  if (c.height !== H) c.height = H;
-  const ctx = c.getContext('2d', { alpha: !o.paper })!;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (o.paper) { ctx.fillStyle = o.paper; ctx.fillRect(0, 0, w, h); } else ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = o.ink;
   const s = o.cell, a = ((o.angle ?? 45) * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a);
-  const cx = w / 2, cy = h / 2, n = Math.ceil(Math.hypot(w, h) / 2 / s) + 1;
+  const cx = w / 2, cy = h / 2, n = Math.ceil(Math.hypot(w, h) / 2 / s) + 1, N = 2 * n + 1;
   // full darkness gives a dot of 0.66 cell: neighbours just merge, as solid ink does in a real screen
   const rMax = s * (o.max ?? 0.66);
-  ctx.beginPath();
+  // every dot's radius, once
+  const R = new Float32Array(N * N);
   for (let j = -n; j <= n; j++) {
     for (let i = -n; i <= n; i++) {
       const gx = i * s, gy = j * s;
       const x = cx + gx * ca - gy * sa, y = cy + gx * sa + gy * ca;
       if (x < -s || y < -s || x > w + s || y > h + s) continue;
-      const d = 1 - lum(clamp(x / w, 0, 1), clamp(y / h, 0, 1));
-      const r = rMax * Math.sqrt(Math.max(0, d));
-      if (r < 0.3) continue;
-      ctx.moveTo(x + r, y);
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      const r = rMax * Math.sqrt(Math.max(0, 1 - lum(clamp(x / w, 0, 1), clamp(y / h, 0, 1))));
+      if (r >= 0.3) R[(j + n) * N + i + n] = r;
     }
   }
-  ctx.fill();
+  const [ir, ig, ib, ia] = rgba(o.ink);
+  const paper = o.paper ? rgba(o.paper) : null;
+  const img = new ImageData(W, H), px = img.data;
+  for (let row = 0; row < H;) {
+    const t0 = performance.now();
+    for (; row < H && performance.now() - t0 < 5; row++) {
+      const y = (row + 0.5) / dpr - cy;
+      for (let col = 0, k = row * W * 4; col < W; col++, k += 4) {
+        const x = (col + 0.5) / dpr - cx;
+        // position in grid cells; a pixel can only be inked by the four dots around it (a dot is at most 0.66 cell)
+        const gx = (x * ca + y * sa) / s, gy = (y * ca - x * sa) / s;
+        const i0 = Math.floor(gx), j0 = Math.floor(gy);
+        let cov = 0;
+        for (let dj = 0; dj < 2; dj++) {
+          const j = j0 + dj;
+          if (j < -n || j > n) continue;
+          for (let di = 0; di < 2; di++) {
+            const i = i0 + di;
+            if (i < -n || i > n) continue;
+            const r = R[(j + n) * N + i + n];
+            if (!r) continue;
+            const dx = (gx - i) * s, dy = (gy - j) * s;
+            // one device pixel of soft edge, like the canvas' own antialiasing
+            const v = (r - Math.sqrt(dx * dx + dy * dy)) * dpr + 0.5;
+            if (v > cov) cov = v >= 1 ? 1 : v;
+          }
+        }
+        if (paper) {
+          const p = cov * ia;
+          px[k] = paper[0] + (ir - paper[0]) * p; px[k + 1] = paper[1] + (ig - paper[1]) * p; px[k + 2] = paper[2] + (ib - paper[2]) * p; px[k + 3] = 255;
+        } else if (cov > 0) {
+          px[k] = ir; px[k + 1] = ig; px[k + 2] = ib; px[k + 3] = cov * ia * 255;
+        }
+      }
+    }
+    if (row < H) {
+      await idle();
+      if (jobs.get(c) !== job) return false; // a newer paint (resize, theme) took over
+    }
+  }
+  if (c.width !== W) c.width = W;
+  if (c.height !== H) c.height = H;
+  c.getContext('2d', { alpha: !paper })!.putImageData(img, 0, 0);
+  return true;
 }
 
 /** Brightness sampler for an image drawn with object-fit: cover into a w x h box, levels stretched so a flat,
@@ -87,8 +145,7 @@ function printPhotos() {
       lastW = w; lastH = h;
       const cell = clamp(w / 190, 5, 8);
       const [ink, paper] = (fig.dataset.halftone || '#17302e #ebe5d6').split(/\s+/);
-      paintHalftone(c, w, h, imageLum(img, w, h, cell), { cell, ink, paper });
-      fig.classList.add('is-printed');
+      paintHalftone(c, w, h, imageLum(img, w, h, cell), { cell, ink, paper }).then((ok) => ok && fig.classList.add('is-printed'));
     };
     const later = () => {
       if (queued) return;
@@ -120,7 +177,8 @@ function printPanel() {
   c.className = 'ht-dots';
   c.setAttribute('aria-hidden', 'true');
   panel.prepend(c);
-  let last = '';
+  let last = '', dark: boolean | null = null;
+  const root = document.documentElement;
   const paint = () => {
     const w = panel.clientWidth, h = panel.clientHeight;
     const ink = getComputedStyle(c).color;
@@ -135,7 +193,10 @@ function printPanel() {
     }, { cell: 9, angle: 45, ink, max: 0.6 });
   };
   new ResizeObserver(paint).observe(panel);
-  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  // the html class list also changes whenever scrolling starts or stops (Lenis); only a theme switch needs a repaint
+  new MutationObserver(() => { const d = root.classList.contains('is-dark'); if (d !== dark) { dark = d; paint(); } })
+    .observe(root, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  dark = root.classList.contains('is-dark');
 }
 
 /** Elements marked data-depth drift against the scroll: positive numbers lag behind the page (far away),
