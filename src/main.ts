@@ -14,6 +14,7 @@ import { initTrails, initTypewriter, initTabs, initParting, initMap, initDecks, 
 import { initForms } from './fx/forms';
 import { initScrollbar } from './fx/scrollbar';
 import { initDepth } from './fx/depth';
+import { initPhotoMarquees } from './fx/marquee';
 
 const root = document.documentElement;
 if (env.reduced) root.classList.add('reduced');
@@ -58,6 +59,7 @@ fontsIn.then(async () => {
   initDecks();
   initSpecies();
   initMarquee();
+  initPhotoMarquees();
   initStack();
   await breathe();
   initDays();
