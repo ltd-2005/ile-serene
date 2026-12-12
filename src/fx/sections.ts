@@ -1125,23 +1125,58 @@ export function initHandoff() {
   });
 }
 
-/* ================= SUPPORT: brushed-metal tiers tilt toward the pointer with a glare ================= */
+/* ================= SUPPORT: metal plaques tip toward the pointer, with a glare and a sliding sheen =================
+   The article is the reveal wrapper; only the plate inside it moves. One small spring per plate runs only while
+   the pointer is on it or it is settling back, writes transforms only, and drops its layers (.is-live) at rest.
+   Every plate also gets one slow sheen sweep as it comes into view (touch included). Reduced motion: none of it. */
 export function initTiers() {
-  if (env.reduced || !env.finePointer) return;
-  $$<HTMLElement>('.tier').forEach((card) => {
+  const plates = $$<HTMLElement>('.tier-plate');
+  if (!plates.length || env.reduced) return;
+  const sweeps = new Map<HTMLElement, gsap.core.Tween>();
+  plates.forEach((plate) => {
+    const sheen = $<HTMLElement>('.tier-sheen', plate)!;
+    sweeps.set(plate, gsap.fromTo(sheen, { xPercent: -34 }, { xPercent: -10, duration: 2.2, ease: 'power2.out', paused: true,
+      onComplete: () => { sheen.style.transform = ''; } }));
+    ScrollTrigger.create({ trigger: plate, start: 'top 82%', once: true, onEnter: () => sweeps.get(plate)?.play() });
+  });
+
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  plates.forEach((plate) => {
+    const card = plate.parentElement!;
+    const glare = $<HTMLElement>('.tier-glare', plate)!;
+    const sheen = $<HTMLElement>('.tier-sheen', plate)!;
     card.classList.add('is-tilt');
-    const rx = gsap.quickTo(card, 'rotationX', { duration: 0.6, ease: 'power3.out' });
-    const ry = gsap.quickTo(card, 'rotationY', { duration: 0.6, ease: 'power3.out' });
-    gsap.set(card, { transformPerspective: 1000 });
-    card.addEventListener('pointermove', (e) => {
+    let tx = 0, ty = 0, x = 0, y = 0, on = false, raf = 0;
+    const f = (n: number) => n.toFixed(2);
+    const tick = () => {
+      x += (tx - x) * 0.12; y += (ty - y) * 0.12;
+      plate.style.transform = `perspective(1100px) rotateX(${f(-y * 5)}deg) rotateY(${f(x * 7)}deg)`;
+      glare.style.transform = `translate(${f(x * 26)}%, ${f(y * 26)}%)`;
+      sheen.style.transform = `translateX(${f(-10 - x * 12)}%)`;
+      if (!on && Math.abs(x) < 0.003 && Math.abs(y) < 0.003) {
+        raf = 0;
+        plate.classList.remove('is-live');
+        plate.style.transform = glare.style.transform = sheen.style.transform = '';
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const aim = (e: PointerEvent) => {
+      // the wrapper is never tilted, so its box is the true footprint of the plate
       const r = card.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
-      rx((0.5 - ny) * 7); ry((nx - 0.5) * 9);
-      card.style.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
-      card.style.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
-      card.style.setProperty('--sheen', `${(100 - nx * 60).toFixed(1)}%`);
+      tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      on = true;
+      sweeps.get(plate)?.progress(1);
+      plate.classList.add('is-live');
+      aim(e);
     });
-    card.addEventListener('pointerleave', () => { rx(0); ry(0); });
+    card.addEventListener('pointermove', (e) => { if (on) aim(e); });
+    card.addEventListener('pointerleave', () => { on = false; tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(tick); });
   });
 }
 
