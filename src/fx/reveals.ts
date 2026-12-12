@@ -1,64 +1,17 @@
 import { $, $$, env, gsap, ScrollTrigger } from './env';
 
 /**
- * Section heads type on: one pass of a caret across the whole head, the <em> part included, so a two-color
- * head ("Fill the days, <em>or don't</em>") is a single animation with one timing. Letters are laid out from
- * the start (only their opacity changes), so the head holds its full size and nothing shifts while it types.
- * Screen readers get the plain text once; the letter spans are hidden from them.
+ * Section heads come in as one piece: the whole head, the <em> part included, fades and rises together, so a
+ * two-colour head ("Fill the days, <em>or don't</em>") shows both colours at the same moment, from the first frame.
+ * Nothing is split into letters, so no part of a line can arrive later than the rest.
  */
 export function splitHeads() {
-  const heads = $$<HTMLElement>('[data-split]');
-  heads.forEach((h) => {
-    if (env.reduced) { h.classList.add('is-split'); return; }
-    const label = (h.textContent || '').replace(/\s+/g, ' ').trim();
-    const shown = document.createElement('span');
-    shown.className = 'type-on';
-    shown.setAttribute('aria-hidden', 'true');
-    shown.append(...Array.from(h.childNodes));
-    const chars: HTMLElement[] = [];
-    const walk = (node: Node) => {
-      for (const n of Array.from(node.childNodes)) {
-        if (n.nodeType === 1) { walk(n); continue; }
-        if (n.nodeType !== 3) continue;
-        const frag = document.createDocumentFragment();
-        (n.textContent || '').split(/(\s+)/).forEach((t) => {
-          if (!t) return;
-          if (/^\s+$/.test(t)) { frag.append(t); return; }
-          // letters sit inside a no-wrap word, so lines break where they would without the effect
-          const w = document.createElement('span'); w.className = 'tw-w';
-          for (const ch of Array.from(t)) { const c = document.createElement('span'); c.className = 'tc'; c.textContent = ch; w.append(c); chars.push(c); }
-          frag.append(w);
-        });
-        n.replaceWith(frag);
-      }
-    };
-    walk(shown);
-    const sr = document.createElement('span');
-    sr.className = 'sr-only';
-    sr.textContent = label;
-    h.append(sr, shown);
-    h.classList.add('is-split', 'is-typing');
-
-    const N = chars.length;
-    const st = { n: 0 };
-    let shownN = 0;
-    const paint = () => {
-      const k = Math.min(N, Math.floor(st.n));
-      if (k === shownN) return;
-      for (let i = shownN; i < k; i++) chars[i].classList.add('on');
-      chars[shownN - 1]?.classList.remove('is-caret');
-      chars[k - 1]?.classList.add('is-caret');
-      shownN = k;
-    };
-    gsap.to(st, {
-      n: N, duration: Math.min(1.7, Math.max(0.8, N * 0.034)), ease: 'none', onUpdate: paint,
-      onComplete: () => {
-        paint(); h.classList.add('is-typed');
-        // once the caret has blinked out, the letters go back to plain text: no per-letter positioning or opacity
-        // left behind, so a typed head never splits into dozens of tiny layers when something moves beneath it
-        setTimeout(() => { h.classList.remove('is-typing'); chars[N - 1]?.classList.remove('is-caret'); }, 2600);
-      },
-      scrollTrigger: { trigger: h, start: 'top 86%', once: true },
+  $$<HTMLElement>('[data-split]').forEach((h) => {
+    h.classList.add('is-split');
+    if (env.reduced) return;
+    gsap.fromTo(h, { opacity: 0, y: 24 }, {
+      opacity: 1, y: 0, duration: 0.9, ease: 'settle', clearProps: 'transform',
+      scrollTrigger: { trigger: h, start: 'top 88%', once: true },
     });
   });
 }
@@ -173,5 +126,7 @@ export function scrubWords() {
     }
   };
   paint(0);
-  ScrollTrigger.create({ trigger: p, start: 'top 78%', end: 'bottom 42%', scrub: true, onUpdate: (st) => paint(st.progress) });
+  // the wave runs ahead of the reader: every line on screen is filled by the time the paragraph's last line is in the
+  // lower fifth of the screen, so no line sits faded as if under a veil while it is being read
+  ScrollTrigger.create({ trigger: p, start: 'top 92%', end: 'bottom 80%', scrub: true, onUpdate: (st) => paint(st.progress) });
 }
