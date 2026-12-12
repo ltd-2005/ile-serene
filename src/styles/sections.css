@@ -235,6 +235,29 @@ main { position: relative; z-index: 2; }
 .reduced .spc.is-open .spc-front { transform: none; opacity: 0; }
 .reduced .spc-back > * { transform: none; }
 
+/* ============ PHOTO MARQUEES: words and photo pills drift; under the mouse an item grows and pushes the rest right ============
+   Only the item really changes size (heavier weight, wider pill), so its neighbours move along the row; the section
+   keeps its height (line-height and pill height are fixed), so the page never shifts. Clipped on x only, so tall
+   letters and descenders are never cut. */
+.pm { --pm-fs: clamp(34px, 5vw, 88px); --pm-c: var(--ink-3); --pm-b: var(--ink); --pm-hi: var(--accent); padding: clamp(32px, 4.4vw, 72px) 0; min-width: 0; overflow-x: clip; contain: layout style; }
+.pm[data-tone='forest'] { --pm-c: color-mix(in oklab, var(--canopy-ink) 72%, var(--bg)); --pm-b: var(--canopy-ink); --pm-hi: #f2cd9b; }
+.pm-track { display: flex; width: max-content; will-change: transform; }
+.pm-set { display: flex; flex: none; align-items: center; }
+.pm-i { flex: none; display: flex; align-items: center; margin-right: 0.36em; font-size: var(--pm-fs); line-height: 1.25; }
+.pm-w { display: block; font-family: var(--f-display); font-weight: 330; letter-spacing: -0.018em; white-space: nowrap; color: var(--pm-c); transition: font-weight 0.5s var(--e-settle), color 0.35s var(--e-quiet); }
+.pm-w b { font-weight: 560; color: var(--pm-b); transition: font-weight 0.5s var(--e-settle), color 0.35s var(--e-quiet); }
+.pm-pill { position: relative; display: block; width: 1.7em; height: 0.84em; border-radius: var(--r-pill); overflow: hidden; background: linear-gradient(135deg, var(--a), var(--b)); transition: width 0.6s var(--e-settle); }
+.pm-pill i { position: absolute; inset: 0; }
+.pm-pill img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.45s; }
+.pm-pill img.is-in { opacity: 1; }
+.pm-i.is-on, .pm.is-still .pm-i:hover { --pm-c: var(--pm-hi); --pm-b: var(--pm-hi); }
+.pm-w.is-on, .pm.is-still .pm-w:hover { font-weight: 640; }
+.pm-w.is-on b, .pm.is-still .pm-w:hover b { font-weight: 800; }
+.pm-p.is-on .pm-pill, .pm.is-still .pm-p:hover .pm-pill { width: 3.1em; }
+.reduced .pm-w, .reduced .pm-w b, .reduced .pm-pill { transition: none; }
+/* inside a villa drawer: smaller, bleeding to the panel's edges */
+.pm-sm { --pm-fs: clamp(26px, 3.4vw, 38px); padding: 8px 0; margin: 0 calc(clamp(20px, 4vw, 48px) * -1); }
+
 /* ============ MARQUEE: text on a path (wide screens), plain marquee on phones ============ */
 .marquee { padding: 24px 0; overflow: hidden; }
 .mq-row { display: flex; width: max-content; will-change: transform; }
