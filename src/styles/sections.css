@@ -312,6 +312,8 @@ main { position: relative; z-index: 2; }
 .gc-num b + b { position: absolute; left: 0; top: 0; }
 .gc-clear { min-height: 44px; padding: 0 8px; font-size: 14px; color: var(--ink-3); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); transition: color 0.18s ease-out; }
 .gc-clear:hover { color: var(--ink); }
+/* Clear keeps its slot while hidden, so picking the first filter never wraps the chips onto a new line */
+.gc-clear[hidden] { display: inline-block !important; visibility: hidden; }
 .dp { margin-top: auto; display: grid; gap: 16px; padding: 24px 0 0; border-top: 1px solid var(--line-2); min-height: 280px; align-content: start; }
 .dp-k { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 13px; letter-spacing: 0.01em; text-transform: none; color: var(--accent); }
 .dp-pin { color: var(--ink-3); opacity: 0; transition: opacity 0.18s ease-out; }

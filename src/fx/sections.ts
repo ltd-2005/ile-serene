@@ -526,6 +526,31 @@ export function initDays() {
   };
   fill(0, false);
 
+  /* ---- the section never changes height: the panel keeps room for its longest entry, so a longer title or
+     description can't push the green band's bottom edge (and everything below it) up and down while you browse ---- */
+  const side = dp.parentElement!;
+  let sideW = -1;
+  const reserve = () => {
+    if (!wide()) { dp.style.removeProperty('min-height'); sideW = -1; return; }
+    const w = side.clientWidth;
+    if (w === sideW) return;
+    sideW = w;
+    const keep = [f('cat'), f('title'), f('what'), f('when'), f('len'), f('price')].map((el) => el.textContent);
+    dp.style.minHeight = '0px';
+    let tall = 0;
+    data.forEach((d) => {
+      f('cat').textContent = d.cat; f('title').textContent = d.title; f('what').textContent = d.what;
+      f('when').textContent = d.when; f('len').textContent = d.len; f('price').textContent = d.price;
+      tall = Math.max(tall, dp.getBoundingClientRect().height);
+    });
+    ['cat', 'title', 'what', 'when', 'len', 'price'].forEach((k, i) => (f(k).textContent = keep[i]));
+    dp.style.minHeight = `${Math.ceil(tall)}px`;
+  };
+  reserve();
+  new ResizeObserver(reserve).observe(side);
+  document.fonts?.ready.then(() => { sideW = -1; reserve(); });
+  document.fonts?.addEventListener?.('loadingdone', () => { sideW = -1; reserve(); });
+
   /* ---- slats: the one under the pointer opens wide, otherwise the pinned one, otherwise the first shown ---- */
   let hover = -1;
   const visible = () => slots.filter((s) => !s.classList.contains('is-out'));
