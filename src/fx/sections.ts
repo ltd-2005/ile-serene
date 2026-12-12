@@ -474,8 +474,12 @@ export function initStack() {
       const card = $('.villa-card', v)!;
       let veil = $('.vc-dim', card);
       if (!veil) { veil = document.createElement('span'); veil.className = 'vc-dim'; veil.setAttribute('aria-hidden', 'true'); card.append(veil); }
+      // the card underneath lets its words go before the next card's edge reaches them, so no line of text is
+      // ever half under the card on top (the photo can be covered; words can't)
+      const info = $('.villa-info', card)!;
       gsap.timeline({ scrollTrigger: { trigger: villas[i + 1], start: 'top bottom', end: 'top top', scrub: true } })
-        .to(card, { scale: 0.88, ease: 'none' }, 0).to(veil, { opacity: 0.62, ease: 'none' }, 0);
+        .to(card, { scale: 0.88, ease: 'none' }, 0).to(veil, { opacity: 0.62, ease: 'none' }, 0)
+        .fromTo(info, { opacity: 1 }, { opacity: 0, duration: 0.11, ease: 'none', immediateRender: false }, 0);
     });
     villas.forEach((v) => {
       gsap.from($$('.villa-info > *', v), { y: 40, autoAlpha: 0, duration: 1, stagger: 0.07, ease: 'settle', scrollTrigger: { trigger: v, start: 'top 60%', once: true } });
@@ -517,12 +521,12 @@ export function initDays() {
     const set = () => { f('cat').textContent = d.cat; f('title').textContent = d.title; f('what').textContent = d.what; f('when').textContent = d.when; f('len').textContent = d.len; f('price').textContent = d.price; };
     if (!animate || env.reduced) { set(); return; }
     gsap.killTweensOf([f('title'), f('what'), $('.dp-meta', dp)]);
+    // the old text fades out and the new one fades in whole: nothing slides behind a mask, so a line is never cut
+    const parts = [f('title'), f('what'), $('.dp-meta', dp)];
     gsap.timeline()
-      .to(f('title'), { yPercent: -105, duration: 0.2, ease: 'quiet' })
-      .to([f('what'), $('.dp-meta', dp)], { autoAlpha: 0, y: -8, duration: 0.18, ease: 'quiet' }, 0)
+      .to(parts, { autoAlpha: 0, y: -8, duration: 0.18, ease: 'quiet' })
       .call(set)
-      .fromTo(f('title'), { yPercent: 105 }, { yPercent: 0, duration: 0.6, ease: 'settle' })
-      .fromTo([f('what'), $('.dp-meta', dp)], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.06, ease: 'settle' }, '<0.06');
+      .fromTo(parts, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.05, ease: 'settle' });
   };
   fill(0, false);
 
@@ -726,6 +730,8 @@ export function initReef() {
       was.transform.delete(wl); was.transform.delete(wr);
     };
     const o = { p: 0 };
+    // room left between a word's outer edge and the screen edge -> opacity: fully faded while a little room remains
+    const edgeFade = (room: number, size: number) => { const m = Math.max(24, size * 0.35); return clamp((room - 8) / m, 0, 1); };
     const render = () => {
       const p = o.p;
       const g = Math.pow(Math.min(1, p / 0.62), 1.7), q = 1 - g;
@@ -737,13 +743,16 @@ export function initReef() {
         const up = Math.max(g * 1.6 * lSize, lEdge - (top - gap)), down = Math.max(g * 1.6 * rSize, bottom + gap - rEdge);
         put(wl, 'transform', `translate3d(0,${(-up).toFixed(1)}px,0)`);
         put(wr, 'transform', `translate3d(0,${down.toFixed(1)}px,0)`);
-        op(wl, q.toFixed(3)); op(wr, q.toFixed(3));
+        // a word is gone before any of it reaches the screen edge, so it is never shown cut in half
+        op(wl, Math.min(q, edgeFade(lEdge - lSize - up - 72, lSize)).toFixed(3));
+        op(wr, Math.min(q, edgeFade(H - (rEdge + rSize + down), rSize)).toFixed(3));
       } else {
         const left = W * insetX * q / 100, right = W - left;
         const l = Math.max(g * 1.2 * lSize, lEdge - (left - gap)), r = Math.max(g * 1.2 * rSize, right + gap - rEdge);
         put(wl, 'transform', `translate3d(${(-l).toFixed(1)}px,0,0)`);
         put(wr, 'transform', `translate3d(${r.toFixed(1)}px,0,0)`);
-        op(wl, (1 - g * 0.9).toFixed(3)); op(wr, (1 - g * 0.9).toFixed(3));
+        op(wl, Math.min(1 - g * 0.9, edgeFade(lEdge - lSize - l, lSize)).toFixed(3));
+        op(wr, Math.min(1 - g * 0.9, edgeFade(W - (rEdge + rSize + r), rSize)).toFixed(3));
       }
       op(shade, clamp((p - 0.55) / 0.15, 0, 1).toFixed(3));
       setFrame(p < 0.6 ? 0 : p < 0.8 ? 1 : 2);
@@ -856,7 +865,10 @@ export function initLoop() {
       const s = abs < 1 ? 1 - abs * 0.26 : Math.max(0.5, 0.74 - (abs - 1) * 0.12);
       c.style.transform = `translateX(${a * w * 0.62}px) translateZ(${-abs * 70}px) rotateY(${clamp(-a * 14, -28, 28)}deg) scale(${s})`;
       c.style.zIndex = String(100 - Math.round(abs * 10));
-      c.style.opacity = String(abs > 2.6 ? 0 : 1 - abs * 0.22);
+      // cards stay solid paper (never see-through), and only the front card shows its words: a quote that would sit
+      // half under its neighbour fades out before the neighbour reaches it, so no line is ever partly covered
+      c.style.opacity = String(clamp((2.6 - abs) / 0.9, 0, 1));
+      c.style.setProperty('--qt', clamp(1 - abs * 1.8, 0, 1).toFixed(3));
       c.style.filter = abs > 0.5 && !env.lowPower ? `brightness(${1 - Math.min(abs, 2) * 0.12})` : '';
       c.setAttribute('aria-hidden', String(abs > 0.5));
       c.inert = abs > 0.5;
@@ -1096,8 +1108,27 @@ export function initHandoff() {
       last = clip;
       img.style.clipPath = clip;
       ph.style.transform = `translate3d(${(x + w / 2 - W / 2).toFixed(1)}px, ${(y + h - (z * h) / 2 - H / 2).toFixed(1)}px, 0) scale(${k.toFixed(4)})`;
-      light.style.opacity = String(1 - a);
-      light.style.visibility = a >= 1 ? 'hidden' : '';
+      // the words fade out before the growing picture reaches any of them, so the photo never covers part of a line
+      let f = 1 - a;
+      for (const T of texts) {
+        const gap = Math.max(T.l - (x + w), x - T.r, T.t - (y + h), y - T.b);
+        f = Math.min(f, clamp(gap / T.m, 0, 1));
+      }
+      light.style.opacity = f.toFixed(3);
+      light.style.visibility = f <= 0 ? 'hidden' : '';
+    };
+    let texts: { l: number; r: number; t: number; b: number; m: number }[] = [];
+    const measureTexts = () => {
+      const st = stage.getBoundingClientRect();
+      texts = $$<HTMLElement>('.ho-title, .ho-note', sec).map((el) => {
+        const rg = document.createRange(); rg.selectNodeContents(el);
+        const b = rg.getBoundingClientRect(), dy = Number(gsap.getProperty(el, 'y')) || 0;
+        const T = { l: b.left - st.left, r: b.right - st.left, t: b.top - st.top - dy, b: b.bottom - st.top - dy, m: 40 };
+        // the fade starts at the room the text has while the picture is still small, at most 40px
+        const gap0 = Math.max(T.l - (S.x + S.w), S.x - T.r, T.t - (S.y + S.h), S.y - T.b);
+        T.m = Math.max(1, Math.min(40, gap0));
+        return T;
+      });
     };
     const measure = () => {
       const r = stage.getBoundingClientRect(), s = slot.getBoundingClientRect();
@@ -1107,6 +1138,7 @@ export function initHandoff() {
       // cropped: the clip alone decides what shows, and any frame can be covered by moving and scaling the box
       const c = cover(W, H), bw = iw * c, bh = (ih * c) / 1.12;
       Object.assign(ph.style, { width: `${bw.toFixed(1)}px`, height: `${bh.toFixed(1)}px`, left: `${((W - bw) / 2).toFixed(1)}px`, top: `${((H - bh) / 2).toFixed(1)}px` });
+      measureTexts();
       last = '';
       render();
     };
