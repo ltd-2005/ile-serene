@@ -1,5 +1,6 @@
 import { $, $$, env, gsap, ScrollTrigger, scrollToTarget, stopScroll, resumeScroll, trapFocus, announce, lerp } from './env';
 import { phFrom, hydrate } from './media';
+import { initPhotoMarquees } from './marquee';
 
 /* ---------- theme ---------- */
 export function initTheme() {
@@ -136,7 +137,7 @@ export function initMenu() {
 /* ---------- custom cursor (fine pointers, 1024px and up) ---------- */
 // anything you can click, plus the things that answer the mouse (hero letters, image trail, tilting tiers, cards that
 // lift or swipe): over these the dot grows into a larger ring (see .is-link in base.css)
-const HOT = '.sb-thumb, a, button, label, summary, select, [role=tab], [role=button], .hero-title, [data-trail], [data-glow], .tier, .spc, .villa-card, .exp, .q, [data-wordmark]';
+const HOT = '.sb-thumb, a, button, label, summary, select, [role=tab], [role=button], .hero-title, [data-trail], [data-glow], .tier, .spc, .villa-card, .exp, .q, [data-wordmark], .pm-i';
 
 export function initCursor() {
   if (!env.finePointer || env.reduced) return;
@@ -218,12 +219,13 @@ export function initDrawer() {
     const title = $('.dr-title', body); if (title) title.id = 'drawer-title';
     hydrate(body);
     box.hidden = false;
+    initPhotoMarquees(body);
     panel.scrollTop = 0;
     stopScroll();
     if (!env.reduced) {
       gsap.fromTo(panel, { xPercent: 100 }, { xPercent: 0, duration: 0.9, ease: 'architect' });
       gsap.fromTo($('.drawer-scrim', box), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 });
-      gsap.from($$('.dr-gallery .ph, .dr-title, .drawer-body > p, .dr-list, .dr-rates', body), { y: 30, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle', delay: 0.35 });
+      gsap.from($$('.dr-gallery .ph, .dr-title, .drawer-body > p, .pm-sm, .dr-list, .dr-rates', body), { y: 30, autoAlpha: 0, duration: 0.9, stagger: 0.06, ease: 'settle', delay: 0.35 });
     }
     release = trapFocus(box, close);
     ($('.drawer-close', box) as HTMLElement).focus();
