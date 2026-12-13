@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
 // Inlines <!-- @include name --> with src/partials/name.html at build and dev time,
@@ -29,7 +30,9 @@ function mediaList(): Plugin {
     load(s) {
       if (s !== '\0' + id) return null;
       const files = existsSync(dir) ? readdirSync(dir).filter((f) => !f.startsWith('.') && !f.endsWith('.md')) : [];
-      return `export default ${JSON.stringify(files)};`;
+      // names and byte sizes: a photo replaced under the same name changes it, so the photo cache (public/sw.js) renews
+      const hash = createHash('sha1').update(files.map((f) => `${f}:${statSync(resolve(dir, f)).size}`).join('|')).digest('hex').slice(0, 10);
+      return `export default ${JSON.stringify(files)};\nexport const hash = ${JSON.stringify(hash)};`;
     },
     configureServer(server) {
       server.watcher.add(dir);

@@ -19,14 +19,18 @@ CustomEase.create('quiet', '0.45,0,0.55,1');
 CustomEase.create('move', '0.65,0,0.35,1');
 
 const mq = (q: string) => window.matchMedia(q);
-const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } };
+const conn = nav.connection || {};
 
 export const env = {
   reduced: mq('(prefers-reduced-motion: reduce)').matches,
   finePointer: mq('(hover: hover) and (pointer: fine) and (min-width: 1024px)').matches,
   touch: mq('(hover: none)').matches,
   lowPower: (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4 || !!nav.connection?.saveData,
-  saveData: !!nav.connection?.saveData || /2g/.test(nav.connection?.effectiveType || ''),
+  saveData: !!conn.saveData || /2g/.test(conn.effectiveType || ''),
+  /** A slow or far-away link (Save-Data, 2G/3G, or under 3 Mbps; ?slow forces it for testing). Photos load at 1x
+      first and sharpen once the page is in. Real slow links often report as fast, so nothing may rely on this alone. */
+  slowNet: !!conn.saveData || /2g|3g/.test(conn.effectiveType || '') || ((conn.downlink || 0) > 0 && (conn.downlink || 0) < 3) || /[?&]slow\b/.test(location.search),
   desktop: () => window.innerWidth >= 1024,
 };
 

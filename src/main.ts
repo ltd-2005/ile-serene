@@ -6,6 +6,7 @@ import './styles/sections.css';
 
 import { env, startScroll, ScrollTrigger, watchLayout, queueRefresh } from './fx/env';
 import { initMedia } from './fx/media';
+import { hash as mediaHash } from 'virtual:media';
 import { initHero } from './fx/hero';
 import { runIntro } from './fx/intro';
 import { splitHeads, standardReveals, photoReveals, counters, scrubWords } from './fx/reveals';
@@ -79,6 +80,16 @@ fontsIn.then(async () => {
   watchLayout();
 });
 runIntro(() => hero.intro());
-window.addEventListener('load', () => queueRefresh(120));
+window.addEventListener('load', () => {
+  queueRefresh(120);
+  // photo cache (public/sw.js): top-level page only, over https or on localhost, never in a framed preview
+  try {
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window && (location.protocol === 'https:' || local)) {
+      const base = import.meta.env.BASE_URL;
+      navigator.serviceWorker.register(`${base}sw.js?v=${mediaHash}`, { scope: base }).catch(() => undefined);
+    }
+  } catch { /* storage or workers blocked */ }
+});
 // fonts that arrive after the 2.5 s cap change line breaks: measure again once they are in
 document.fonts?.addEventListener?.('loadingdone', () => queueRefresh());

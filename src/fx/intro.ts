@@ -1,4 +1,5 @@
 import { $, $$, env, gsap } from './env';
+import { firstScreen } from './media';
 
 /** Curved curtain: mark draws, name rises, bar fills as fonts arrive, then the panel lifts and flattens. */
 export function runIntro(onLift: () => void) {
@@ -8,7 +9,8 @@ export function runIntro(onLift: () => void) {
   try { sessionStorage.setItem('serene-intro', '1'); } catch { /* ignore */ }
   el.style.animation = 'none';
   const bar = $('.intro-bar i', el)!;
-  const fonts = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 2500))]);
+  // lifts when the fonts and the first screen's photos are in, never later than 2.6 s
+  const fonts = Promise.race([Promise.all([document.fonts?.ready ?? Promise.resolve(), firstScreen]), new Promise((r) => setTimeout(r, 2600))]);
   const tl = gsap.timeline();
   tl.fromTo($$('.intro-mark use', el), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.3, ease: 'architect' })
     .from($$('.intro-name span', el), { yPercent: 110, duration: 1, stagger: 0.06, ease: 'settle' }, 0.2)
