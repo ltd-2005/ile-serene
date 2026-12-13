@@ -27,7 +27,7 @@ Drop files into `public/media/` with the names in `ASSETS.md`. Missing files sho
 
 ## Forms
 
-The enquiry, pledge and newsletter forms post to Netlify Forms (hidden honeypot included). On another host, point `send()` in `src/fx/forms.ts` at your endpoint.
+The enquiry and newsletter forms post to Netlify Forms (hidden honeypot included). On another host, point `send()` in `src/fx/forms.ts` at your endpoint.
 
 ## Deploy
 

@@ -82,48 +82,6 @@ export function initTypewriter() {
   });
 }
 
-/* ================= IMAGE TABS: field school programmes ================= */
-export function initTabs() {
-  $$<HTMLElement>('[data-tabs]').forEach((box) => {
-    const tabs = $$<HTMLButtonElement>('[role=tab]', box);
-    const panels = tabs.map((t) => $('#' + t.getAttribute('aria-controls'))!);
-    const pics = $$<HTMLElement>('.pt-ph', box);
-    let cur = 0, intent = 0;
-    const go = (i: number, focus = false) => {
-      if (i === cur) return;
-      const prev = cur, dir = i > prev ? 1 : -1; cur = i;
-      tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
-      if (focus) tabs[i].focus();
-      const np = panels[i], op = panels[prev];
-      np.hidden = false; np.classList.add('is-on');
-      pics.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('was-on', k === prev); });
-      if (env.reduced) { op.hidden = true; op.classList.remove('is-on'); pics[prev].classList.remove('was-on'); return; }
-      // picture: the new one rises over the old behind a clean edge while settling from a slight zoom
-      gsap.fromTo(pics[i], { clipPath: dir > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)' }, { clipPath: 'inset(0% 0 0% 0)', duration: 0.85, ease: 'architect', overwrite: true, onComplete: () => { pics[prev].classList.remove('was-on'); gsap.set(pics[i], { clearProps: 'clipPath' }); } });
-      gsap.fromTo($('img', pics[i]) || pics[i], { scale: 1.12 }, { scale: 1, duration: 1.2, ease: 'settle' });
-      // title and text: old lines leave upward, new ones arrive from below
-      gsap.to($$('.pt-title, .pt-text, .pt-dl', op), { yPercent: -40 * dir, autoAlpha: 0, duration: 0.3, stagger: 0.03, ease: 'quiet', overwrite: true, onComplete: () => { if (cur !== prev) { op.hidden = true; op.classList.remove('is-on'); } } });
-      gsap.fromTo($$('.pt-title, .pt-text, .pt-dl', np), { yPercent: 50 * dir, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.7, stagger: 0.05, ease: 'settle', delay: 0.12, overwrite: true });
-    };
-    tabs.forEach((t, k) => {
-      t.addEventListener('click', () => go(k));
-      // pointing swaps the programme, but only when the mouse itself moves onto a row and rests there a moment:
-      // rows sliding under a still pointer while the page scrolls must not flick the title in and out
-      t.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse' || (!e.movementX && !e.movementY) || k === cur) return;
-        clearTimeout(intent);
-        intent = window.setTimeout(() => { if (t.matches(':hover')) go(k); }, 110);
-      });
-      t.addEventListener('pointerleave', () => clearTimeout(intent));
-      t.addEventListener('keydown', (e) => {
-        const n = tabs.length;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go((cur + 1) % n, true); }
-        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); go((cur - 1 + n) % n, true); }
-      });
-    });
-  });
-}
-
 /* ================= PARTING TEXT: lines open around a picture that holds still ================= */
 export function initParting() {
   const box = $('[data-part]');
@@ -267,7 +225,7 @@ export function initMap() {
   }, scrollTrigger: { trigger: map, start: 'top bottom', end: 'bottom top', toggleActions: 'play pause resume pause' } });
 }
 
-/* ================= STACKING DECKS: the habitat walk and the field team's day =================
+/* ================= STACKING DECK: the habitat walk =================
    Pinned. Each card rises from below over the one before, which sinks back (scale 0.9, tips away, dims) and
    hands over its label. The deck rests on whole cards. Reduced motion: a plain column of cards. */
 export function initDecks() {
@@ -936,42 +894,6 @@ export function initLoop() {
   gsap.from(stage, { y: 80, autoAlpha: 0, duration: 1.3, ease: 'settle', scrollTrigger: { trigger: stage, start: 'top 85%', once: true } });
 }
 
-/* ================= SUPPORT: the band grows in; amounts explain themselves ================= */
-export function initSupport() {
-  const sec = $('#support');
-  if (!sec) return;
-  if (!env.reduced) {
-    gsap.fromTo('.support-band', { scaleX: 0.9, scaleY: 0.94, borderRadius: '14px' }, { scaleX: 1, scaleY: 1, borderRadius: '6px', ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'top 30%', scrub: true } });
-  }
-  const form = $<HTMLFormElement>('[data-form="pledge"]')!;
-  const impact = $('[data-impact]', form)!;
-  const other = $('.field-other', form)!;
-  const words: Record<string, string> = {
-    '50': '€50 buys a season of nest stakes and rope for the beach team.',
-    '160': '€160 guards one hawksbill nest until it hatches.',
-    '500': '€500 rings and monitors one magpie-robin pair for a year.',
-    '900': '€900 plants one nursery rope with 60 coral fragments.',
-    other: 'Every amount goes to the beach patrols and the reef nursery.',
-  };
-  // tier tiles preselect their amount in the pledge form
-  $$<HTMLButtonElement>('[data-pick]', sec).forEach((b) => b.addEventListener('click', () => {
-    const r = $<HTMLInputElement>(`input[name="amount"][value="${b.dataset.pick}"]`, form);
-    if (!r) return;
-    r.checked = true;
-    r.dispatchEvent(new Event('change', { bubbles: true }));
-    scrollToTarget(form, -window.innerHeight * 0.2);
-    setTimeout(() => r.focus({ preventScroll: true }), env.reduced ? 0 : 900);
-  }));
-  form.addEventListener('change', (e) => {
-    const t = e.target as HTMLInputElement;
-    if (t.name !== 'amount') return;
-    other.hidden = t.value !== 'other';
-    if (t.value === 'other') ($('input', other) as HTMLInputElement).focus();
-    if (env.reduced) { impact.textContent = words[t.value]; return; }
-    gsap.timeline().to(impact, { autoAlpha: 0, y: -10, duration: 0.2 }).add(() => (impact.textContent = words[t.value])).to(impact, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'settle' });
-  });
-}
-
 /* ================= PLAN: months, island clock, FAQ ================= */
 export function initMonths() {
   const box = $('[data-months]');
@@ -1165,61 +1087,6 @@ export function initHandoff() {
       [img, light].forEach((el) => el.removeAttribute('style'));
       Object.assign(ph.style, { transform: '', width: '', height: '', left: '', top: '' });
     };
-  });
-}
-
-/* ================= SUPPORT: metal plaques tip toward the pointer, with a glare and a sliding sheen =================
-   The article is the reveal wrapper; only the plate inside it moves. One small spring per plate runs only while
-   the pointer is on it or it is settling back, writes transforms only, and drops its layers (.is-live) at rest.
-   Every plate also gets one slow sheen sweep as it comes into view (touch included). Reduced motion: none of it. */
-export function initTiers() {
-  const plates = $$<HTMLElement>('.tier-plate');
-  if (!plates.length || env.reduced) return;
-  const sweeps = new Map<HTMLElement, gsap.core.Tween>();
-  plates.forEach((plate) => {
-    const sheen = $<HTMLElement>('.tier-sheen', plate)!;
-    sweeps.set(plate, gsap.fromTo(sheen, { xPercent: -34 }, { xPercent: -10, duration: 2.2, ease: 'power2.out', paused: true,
-      onComplete: () => { sheen.style.transform = ''; } }));
-    ScrollTrigger.create({ trigger: plate, start: 'top 82%', once: true, onEnter: () => sweeps.get(plate)?.play() });
-  });
-
-  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  plates.forEach((plate) => {
-    const card = plate.parentElement!;
-    const glare = $<HTMLElement>('.tier-glare', plate)!;
-    const sheen = $<HTMLElement>('.tier-sheen', plate)!;
-    card.classList.add('is-tilt');
-    let tx = 0, ty = 0, x = 0, y = 0, on = false, raf = 0;
-    const f = (n: number) => n.toFixed(2);
-    const tick = () => {
-      x += (tx - x) * 0.12; y += (ty - y) * 0.12;
-      plate.style.transform = `perspective(1100px) rotateX(${f(-y * 5)}deg) rotateY(${f(x * 7)}deg)`;
-      glare.style.transform = `translate(${f(x * 26)}%, ${f(y * 26)}%)`;
-      sheen.style.transform = `translateX(${f(-10 - x * 12)}%)`;
-      if (!on && Math.abs(x) < 0.003 && Math.abs(y) < 0.003) {
-        raf = 0;
-        plate.classList.remove('is-live');
-        plate.style.transform = glare.style.transform = sheen.style.transform = '';
-        return;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    const aim = (e: PointerEvent) => {
-      // the wrapper is never tilted, so its box is the true footprint of the plate
-      const r = card.getBoundingClientRect();
-      tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-      ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-    card.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      on = true;
-      sweeps.get(plate)?.progress(1);
-      plate.classList.add('is-live');
-      aim(e);
-    });
-    card.addEventListener('pointermove', (e) => { if (on) aim(e); });
-    card.addEventListener('pointerleave', () => { on = false; tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(tick); });
   });
 }
 

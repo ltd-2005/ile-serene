@@ -68,15 +68,6 @@ export function initForms() {
   const news = $<HTMLFormElement>('[data-form="news"]');
   if (news) wire(news, () => [$('#nl-email', news) as HTMLInputElement]);
 
-  // pledge
-  const pledge = $<HTMLFormElement>('[data-form="pledge"]');
-  if (pledge) wire(pledge, () => {
-    const l = [$('#pl-name', pledge), $('#pl-email', pledge)] as HTMLInputElement[];
-    const other = $('#pl-other', pledge) as HTMLInputElement;
-    if (!other.closest('.field')!.hasAttribute('hidden')) { other.required = true; l.unshift(other); } else other.required = false;
-    return l;
-  });
-
   // enquiry: three steps that slide
   const enq = $<HTMLFormElement>('[data-form="enquiry"]');
   if (!enq) return;

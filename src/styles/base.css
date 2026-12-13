@@ -121,7 +121,7 @@ dl dt { font-family: var(--f-body); font-size: 13px; font-weight: 500; letter-sp
 
 /* ---------- fields ---------- */
 .field { display: grid; gap: 8px; align-content: start; }
-.field label, .q-label, .give-legend { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.field label, .q-label { font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .opt { font-weight: 400; color: var(--ink-3); }
 .field input, .field textarea {
   width: 100%; min-height: 52px; padding: 12px 16px; border-radius: var(--r-input);
