@@ -1,16 +1,27 @@
 import { $, $$, env, gsap, ScrollTrigger, SplitText, Flip, Draggable, clamp, lerp, announce, scrollToTarget, queueRefresh, lenis } from './env';
-import { phFrom, hydrate, url, variant, photoSize } from './media';
+import { phFrom, hydrate, fileFor, photoSize } from './media';
 
 /* ================= ISLAND MAP ================= */
 /* ================= HOVER IMAGE HEADLINE: a trail of pictures pops out of the words ================= */
 export function initTrails() {
   if (env.reduced || !env.finePointer) return;
   $$<HTMLElement>('[data-trail]').forEach((head) => {
-    const srcs = head.dataset.trail!.split(',').map((x) => url(variant(x.trim(), 240)));
-    srcs.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; });
+    // the trail reuses the files the page already shows for these photos (no extra downloads), and only asks for
+    // them once the heading is within a screen, so they never compete with the first screen
+    let srcs: string[] = [];
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      Promise.all(head.dataset.trail!.split(',').map((x) => fileFor(x.trim()))).then((files) => {
+        files.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.fetchPriority = 'low'; im.src = u; });
+        srcs = files;
+      });
+    }, { rootMargin: '100% 0px' });
+    io.observe(head);
     let k = 0, lx = -1e3, ly = -1e3;
     const live: HTMLElement[] = [];
     head.addEventListener('pointermove', (e) => {
+      if (!srcs.length) return;
       const r = head.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
       const fs = parseFloat(getComputedStyle(head).fontSize);
