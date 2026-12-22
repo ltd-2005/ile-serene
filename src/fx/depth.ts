@@ -6,7 +6,7 @@ import { $, $$, env, gsap, clamp } from './env';
      the Tide Letter panel carries a corner of printed dots.
    - Cursor parallax: the footer window's view shifts against the pointer, like looking out past a frame
      (the hero photo's pan lives in hero.ts, next to its scroll scale).
-   - Scroll parallax: photos marked data-depth drift at their own speed against the page.
+   - Scroll parallax: photos marked data-parallax trail the page inside their frames (welcome cards, footer window).
    - Kinetic type: the footer wordmark rises stretched out of its baseline with the scroll, and its letters
      stretch up under the pointer and spring back.
    Transforms and opacity only; every canvas is painted once (and again only when its size or theme changes).
@@ -199,24 +199,23 @@ function printPanel() {
   dark = root.classList.contains('is-dark');
 }
 
-/** Elements marked data-depth drift against the scroll: positive numbers lag behind the page (far away),
-    bigger numbers move more. Distances are a share of the screen height, halved on phones. */
-function scrollDepth() {
+/** Parallax: photos marked data-parallax move slower than the page inside their own frame, so the frame and the
+    words around it lead and the picture trails behind (as a background does behind a headline). The photo has
+    room above and below it (sections.css) and travels 10% of the frame's height each way. Only a custom property
+    changes; the frame gets its own layer only while it is on screen. Replaces the old data-depth card drift. */
+function photoParallax() {
   if (env.reduced || env.lowPower) return;
-  $$<HTMLElement>('[data-depth]').forEach((el) => {
-    const d = parseFloat(el.dataset.depth || '0');
-    if (!d) return;
-    const amt = () => d * window.innerHeight * (window.innerWidth < 768 ? 0.5 : 1);
-    el.style.willChange = 'transform';
-    gsap.fromTo(el, { y: () => amt() * 0.5 }, {
-      y: () => -amt() * 0.5, ease: 'none',
-      scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+  $$<HTMLElement>('[data-parallax]').forEach((el) => {
+    const amt = () => el.offsetHeight * 0.1;
+    gsap.fromTo(el, { '--py': () => `${(-amt()).toFixed(1)}px` }, {
+      '--py': () => `${amt().toFixed(1)}px`, ease: 'none',
+      scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true, onToggle: (self) => el.classList.toggle('is-drift', self.isActive) },
     });
   });
 }
 
 /** The footer window: the view behind the frame shifts against the pointer anywhere over the footer, as if
-    you moved your head. Desktop pointers only; the scroll pan on the photo itself is untouched (this moves
+    you moved your head. Desktop pointers only; the scroll parallax on the photo itself is untouched (this moves
     the photo inside it, on the separate `translate` property). */
 function windowPan() {
   const foot = $('[data-footer]'), win = $('[data-window]');
@@ -290,7 +289,7 @@ function kineticWordmark() {
 export function initDepth() {
   printPhotos();
   printPanel();
-  scrollDepth();
+  photoParallax();
   windowPan();
   kineticWordmark();
 }

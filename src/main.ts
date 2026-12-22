@@ -11,7 +11,7 @@ import { initHero } from './fx/hero';
 import { runIntro } from './fx/intro';
 import { splitHeads, standardReveals, photoReveals, counters, flickerWords } from './fx/reveals';
 import { initTheme, initNav, initMenu, initCursor, initButtons, initGlowAndTilt, initDrawer, initLightbox } from './fx/ui';
-import { initTrails, initTypewriter, initMaskHead, initMap, initDecks, initSpecies, initScatter, initStack, initDays, initReef, initReel, initLoop, initMonths, initIslandClock, initFaq, initFooter, initHandoff } from './fx/sections';
+import { initTrails, initTypewriter, initMaskHead, initMap, initDecks, initSpecies, initScatter, initStack, initDays, initReef, initSteps, initReel, initLoop, initMonths, initIslandClock, initFaq, initFooter, initHandoff } from './fx/sections';
 import { initForms } from './fx/forms';
 import { initScrollbar } from './fx/scrollbar';
 import { initDepth } from './fx/depth';
@@ -64,6 +64,7 @@ fontsIn.then(async () => {
   await breathe();
   initDays();
   initReef();
+  initSteps();
   initHandoff();
   await breathe();
   initReel();

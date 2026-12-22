@@ -65,7 +65,7 @@ h3 { font-size: var(--fs-h3); line-height: 1.12; letter-spacing: -0.025em; }
 /* never italic (Đạt): emphasis is colour or weight only, and the browser may not slant a font on its own */
 html { font-synthesis-style: none; }
 em, i, cite, dfn, var, address, blockquote, q { font-style: normal; }
-.h2 em, .reef-words em, .ho-title em { color: var(--head-soft); }
+.h2 em, .ho-title em { color: var(--head-soft); }
 .hero-title em { color: inherit; }
 .lead { font-size: var(--fs-lead); line-height: 1.55; color: var(--ink-2); max-width: 52ch; }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--f-body); font-weight: 500; font-size: 13px; letter-spacing: 0.01em; text-transform: none; color: var(--head); margin-bottom: 24px; }

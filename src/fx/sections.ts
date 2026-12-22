@@ -708,91 +708,141 @@ export function initDays() {
    the layers are promoted in CSS (and the pin guard lets them paint a screen early), and the first frame of the
    timeline is written at set-up, so the first scroll inside the pin moves on from exactly what is on screen.
    Each frame then writes only transform, opacity and the frame's clip, and only the values that changed. */
+/** Stair geometry shared by the stepped transition and the reef it climbs over: column i's top edge on screen at
+    progress p (0 = the section's top at the screen's foot, 1 = at the top). The right-hand column leads. */
+const stairEase = gsap.parseEase('power1.out');
+const stairs = (W: number, H: number) => ({ n: W < 768 ? 4 : 6, step: H * (W < 768 ? 0.16 : 0.13) });
+const stairY = (p: number, i: number, n: number, step: number, H: number) => H * (1 - p) + (n - 1 - i) * step * (1 - stairEase(p));
+
 export function initReef() {
   const sec = $('[data-reef]');
   if (!sec) return;
   const shots = $$<HTMLElement>('.reef-shot', sec), caps = $$<HTMLElement>('.reef-caps li', sec);
-  let cur = -1;
+  const num = $('[data-reef-num]', sec)!;
+  let cur = -1, capOn = -2;
   const setFrame = (n: number) => {
     if (n === cur) return;
     cur = n;
     shots.forEach((s, i) => s.classList.toggle('is-on', i === n));
-    caps.forEach((c, i) => c.classList.toggle('is-on', i === n && n > 0));
   };
-  if (env.reduced) { setFrame(2); caps.forEach((c) => c.classList.add('is-on')); return; }
-  const frame = $('[data-reef-frame]', sec)!, layer = $('.reef-layer', sec)!;
-  const wl = $('.rw-l', sec)!, wr = $('.rw-r', sec)!, shade = $('.reef-shade', sec)!;
+  const setCap = (n: number) => {
+    if (n === capOn) return;
+    capOn = n;
+    caps.forEach((c, i) => c.classList.toggle('is-on', i === n));
+  };
+  if (env.reduced) { setFrame(2); return; }
+  const frame = $('[data-reef-frame]', sec)!, layer = $('.reef-layer', sec)!, shade = $('.reef-shade', sec)!, stat = $('.reef-stat', sec)!;
+  // the section after the reef may climb over it in steps (initSteps): the photo then stays pinned one more screen
+  const stepsAfter = !!sec.nextElementSibling?.hasAttribute('data-steps');
   const mm = gsap.matchMedia();
   mm.add({ small: '(max-width: 767px) and (prefers-reduced-motion: no-preference)', wide: '(min-width: 768px) and (prefers-reduced-motion: no-preference)' }, (ctx) => {
     if (!ctx.conditions) return;
     const small = !!ctx.conditions.small;
     if (!small && !ctx.conditions.wide) return;
     // the same numbers as the resting state in sections.css, so set-up never moves anything
-    const insetY = small ? 30 : 32, insetX = small ? 18 : 34;
-    // writes are skipped when a value has not changed (one cache per property)
-    const was = { clipPath: new Map<HTMLElement, string>(), transform: new Map<HTMLElement, string>(), opacity: new Map<HTMLElement, string>() };
-    const put = (el: HTMLElement, prop: keyof typeof was, v: string) => {
-      if (was[prop].get(el) === v) return;
-      was[prop].set(el, v);
+    const insetY = small ? 17 : 13, insetX = small ? 5 : 11;
+    const run = small ? 2 : 2.6; // screens of scroll for the scene itself
+    // writes are skipped when a value has not changed (one cache per element and property)
+    const was = new Map<string, string>();
+    const put = (el: HTMLElement, prop: 'clipPath' | 'transform' | 'opacity', v: string, key: string) => {
+      if (was.get(key) === v) return;
+      was.set(key, v);
       el.style[prop] = v;
     };
-    const op = (el: HTMLElement, v: string) => put(el, 'opacity', v);
-    // The words' resting boxes (relative to the scene) are measured once per refresh, never per frame. Each word
-    // then moves by its own slide or by what keeps it a fixed gap ahead of the growing frame, whichever is more,
-    // so the photo never reaches a letter at any width.
-    const pin = $('.reef-pin', sec)!;
-    const geo = { W: 1, H: 1, lEdge: 0, rEdge: 0, lSize: 0, rSize: 0, gap: 0 };
+    const grow = gsap.parseEase('power2.inOut'), rise = gsap.parseEase('power3.out');
+    const C0 = 8, C1 = 34;
+    const o = { p: 0, e: 0 };
+    let lastN = '';
+    // text boxes in the pinned scene (measured once per refresh): while the next section climbs in, each block of
+    // words fades out before the nearest step reaches it, so no line is ever half covered
+    const pin = $('.reef-pin', sec)!, capsBox = $('.reef-caps', sec)!;
+    const boxes = { stat: { l: 0, r: 0, b: 0 }, caps: { l: 0, r: 0, b: 0 } };
     const measure = () => {
-      wl.style.transform = wr.style.transform = 'none';
-      const pb = pin.getBoundingClientRect();
-      const box = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
-      const a = box(wl), c = box(wr);
-      geo.W = pb.width; geo.H = pb.height;
-      if (small) {
-        geo.lEdge = a.bottom - pb.top; geo.rEdge = c.top - pb.top; geo.lSize = a.height; geo.rSize = c.height;
-        geo.gap = Math.max(12, Math.min(geo.H * insetY / 100 - geo.lEdge, geo.rEdge - geo.H * (1 - insetY / 100)));
-      } else {
-        geo.lEdge = a.right - pb.left; geo.rEdge = c.left - pb.left; geo.lSize = a.width; geo.rSize = c.width;
-        geo.gap = Math.max(12, Math.min(geo.W * insetX / 100 - geo.lEdge, geo.rEdge - geo.W * (1 - insetX / 100)));
-      }
-      was.transform.delete(wl); was.transform.delete(wr);
+      const pr = pin.getBoundingClientRect(), keep = stat.style.transform;
+      stat.style.transform = 'none';
+      const box = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { l: b.left - pr.left, r: b.right - pr.left, b: b.bottom - pr.top }; };
+      boxes.stat = box(stat); boxes.caps = box(capsBox);
+      stat.style.transform = keep;
     };
-    const o = { p: 0 };
-    // room left between a word's outer edge and the screen edge -> opacity: fully faded while a little room remains
-    const edgeFade = (room: number, size: number) => { const m = Math.max(24, size * 0.35); return clamp((room - 8) / m, 0, 1); };
+    const clearOf = (T: { l: number; r: number; b: number }) => {
+      if (o.e <= 0) return 1;
+      const W = pin.clientWidth, H = pin.clientHeight, { n, step } = stairs(W, H);
+      let top = H;
+      for (let i = 0; i < n; i++) {
+        const x0 = (W * i) / n, x1 = (W * (i + 1)) / n;
+        if (x1 > T.l && x0 < T.r) top = Math.min(top, stairY(o.e, i, n, step, H));
+      }
+      return clamp((top - T.b - 16) / 64, 0, 1);
+    };
     const render = () => {
       const p = o.p;
-      const g = Math.pow(Math.min(1, p / 0.62), 1.7), q = 1 - g;
-      put(frame, 'clipPath', `inset(${(insetY * q).toFixed(3)}% ${(insetX * q).toFixed(3)}% round 4px)`);
-      put(layer, 'transform', `translate3d(0,0,0) scale(${(1.3 - 0.3 * g).toFixed(4)})`);
-      const { W, H, lEdge, rEdge, lSize, rSize, gap } = geo;
-      if (small) {
-        const top = H * insetY * q / 100, bottom = H - top;
-        const up = Math.max(g * 1.6 * lSize, lEdge - (top - gap)), down = Math.max(g * 1.6 * rSize, bottom + gap - rEdge);
-        put(wl, 'transform', `translate3d(0,${(-up).toFixed(1)}px,0)`);
-        put(wr, 'transform', `translate3d(0,${down.toFixed(1)}px,0)`);
-        // a word is gone before any of it reaches the screen edge, so it is never shown cut in half
-        op(wl, Math.min(q, edgeFade(lEdge - lSize - up - 72, lSize)).toFixed(3));
-        op(wr, Math.min(q, edgeFade(H - (rEdge + rSize + down), rSize)).toFixed(3));
-      } else {
-        const left = W * insetX * q / 100, right = W - left;
-        const l = Math.max(g * 1.2 * lSize, lEdge - (left - gap)), r = Math.max(g * 1.2 * rSize, right + gap - rEdge);
-        put(wl, 'transform', `translate3d(${(-l).toFixed(1)}px,0,0)`);
-        put(wr, 'transform', `translate3d(${r.toFixed(1)}px,0,0)`);
-        op(wl, Math.min(1 - g * 0.9, edgeFade(lEdge - lSize - l, lSize)).toFixed(3));
-        op(wr, Math.min(1 - g * 0.9, edgeFade(W - (rEdge + rSize + r), rSize)).toFixed(3));
-      }
-      op(shade, clamp((p - 0.55) / 0.15, 0, 1).toFixed(3));
-      setFrame(p < 0.6 ? 0 : p < 0.8 ? 1 : 2);
+      // 0 -> 0.38: the inset photo grows to the screen edges while the picture inside settles from 1.22 to 1
+      const g = grow(clamp(p / 0.38, 0, 1)), q = 1 - g;
+      put(frame, 'clipPath', `inset(${(insetY * q).toFixed(3)}% ${(insetX * q).toFixed(3)}% round ${(8 * q).toFixed(2)}px)`, 'f');
+      put(layer, 'transform', `translate3d(0,0,0) scale(${(1.22 - 0.22 * g).toFixed(4)})`, 'l');
+      // 0.34 -> 0.46: the veil and the count come up over the full-screen photo (never while it is still inset)
+      const s = clamp((p - 0.34) / 0.12, 0, 1);
+      put(shade, 'opacity', s.toFixed(3), 's');
+      put(stat, 'opacity', (s * clearOf(boxes.stat)).toFixed(3), 'o');
+      put(capsBox, 'opacity', clearOf(boxes.caps).toFixed(3), 'c');
+      put(stat, 'transform', `translate3d(0,${(28 * (1 - rise(s))).toFixed(1)}px,0)`, 't');
+      // 0.44 -> 0.92: the cover counts up 8% -> 34% while the photo and caption step through 2011, 2017 and 2026
+      const t = clamp((p - 0.44) / 0.48, 0, 1);
+      const c = String(Math.round(C0 + (C1 - C0) * t));
+      if (c !== lastN) { lastN = c; num.textContent = c; }
+      const n = t < 0.4 ? 0 : t < 0.86 ? 1 : 2;
+      setFrame(n);
+      setCap(s >= 1 ? n : -1);
     };
-    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, pin: '.reef-pin', start: 'top top', end: small ? '+=170%' : '+=260%', scrub: true, onRefresh: () => { measure(); render(); } } });
+    const pad = stepsAfter ? 1 / run : 0;
+    const tl = gsap.timeline({ scrollTrigger: { trigger: sec, pin: '.reef-pin', start: 'top top', end: () => `+=${Math.round(window.innerHeight * (run + (stepsAfter ? 1 : 0)))}`, scrub: true, invalidateOnRefresh: true, onRefresh: () => { measure(); render(); } } });
     tl.to(o, { p: 1, duration: 1, ease: 'none', onUpdate: render });
+    // the last screen: the photo holds still while the next section's steps climb over it
+    if (pad) tl.to(o, { e: 1, duration: pad, ease: 'none', onUpdate: render });
     measure(); render();
-    // late fonts change the words' widths: measure again once they are in
-    document.fonts?.ready.then(() => { measure(); render(); });
+    document.fonts?.ready.then(() => { measure(); was.clear(); render(); });
     return () => {
-      [frame, layer, wl, wr, shade].forEach((el) => { el.style.clipPath = ''; el.style.transform = ''; el.style.opacity = ''; });
-      cur = -1; setFrame(0);
+      [frame, layer, shade, stat, capsBox].forEach((el) => { el.style.clipPath = ''; el.style.transform = ''; el.style.opacity = ''; });
+      num.textContent = String(C1);
+      cur = -1; capOn = -2; setFrame(0); setCap(0);
+    };
+  });
+}
+
+/* ================= STEPPED TRANSITION: the next section climbs over the pinned reef photo like a staircase =================
+   The section overlaps the end of the reef by one screen (negative margin), while the reef photo stays pinned. Its top
+   edge is cut into columns: the right-hand column leads and each one to its left lags a step lower, and the steps close
+   up as the section reaches the top of the screen. Only clip-path changes per frame. */
+export function initSteps() {
+  const sec = $('[data-steps]');
+  if (!sec || env.reduced) return;
+  const prev = sec.previousElementSibling as HTMLElement | null;
+  if (!prev?.hasAttribute('data-reef')) return;
+  const mm = gsap.matchMedia();
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    sec.classList.add('is-steps');
+    const lift = () => { sec.style.marginTop = `${-window.innerHeight}px`; };
+    lift();
+    ScrollTrigger.addEventListener('refreshInit', lift);
+    let last = '';
+    const render = (p: number) => {
+      if (p >= 1) { if (last !== 'none') { last = 'none'; sec.style.clipPath = ''; } return; }
+      const W = sec.clientWidth, H = window.innerHeight, { n, step } = stairs(W, H);
+      let d = '';
+      for (let i = 0; i < n; i++) {
+        // the column's lag below the section's own top edge
+        const y = (stairY(p, i, n, step, H) - H * (1 - p)).toFixed(1), x0 = ((W * i) / n).toFixed(1), x1 = ((W * (i + 1)) / n).toFixed(1);
+        d += `${x0}px ${y}px, ${x1}px ${y}px, `;
+      }
+      const clip = `polygon(${d}100% 100%, 0 100%)`;
+      if (clip !== last) { last = clip; sec.style.clipPath = clip; }
+    };
+    render(0);
+    ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'top top', scrub: true, onUpdate: (self) => render(self.progress), onRefresh: (self) => render(self.progress) });
+    return () => {
+      ScrollTrigger.removeEventListener('refreshInit', lift);
+      sec.classList.remove('is-steps');
+      sec.style.marginTop = ''; sec.style.clipPath = '';
     };
   });
 }
@@ -1060,7 +1110,6 @@ export function initFooter() {
   const st = (trigger: Element, start: string) => ({ trigger, start, toggleActions: 'play none none reverse' });
   // the wordmark's letters are moved by the scroll itself (kineticWordmark in depth.ts)
   gsap.from([$('.foot-line', foot), $('.foot-coord', foot)], { y: 18, autoAlpha: 0, duration: 1.1, stagger: 0.1, ease: 'settle', delay: 0.35, scrollTrigger: st(mark, 'top 96%') });
-  initWindow();
   if (grid) {
     gsap.fromTo(grid, { '--rule': 0 }, { '--rule': 1, duration: 1.4, ease: 'architect', scrollTrigger: st(grid, 'top 94%') });
     gsap.from($$(':scope > *', grid), { y: 24, autoAlpha: 0, duration: 1.1, stagger: 0.08, ease: 'settle', delay: 0.2, scrollTrigger: st(grid, 'top 94%') });
@@ -1068,90 +1117,76 @@ export function initFooter() {
 }
 
 
-/* ================= HANDOFF: the picture grows to full screen, then the page scrolls on ================= */
+/* ================= HANDOFF: expanding card, a small card grows into a full-screen panel, then scrolls away in parallax ================= */
 export function initHandoff() {
   const sec = $('[data-handoff]');
   if (!sec || env.reduced) return;
-  const stage = $('.ho-stage', sec)!, slot = $('.ho-slot', sec)!, img = $('.ho-img', sec)!, ph = $('.ho-ph', sec)!, light = $('.ho-light', sec)!;
+  const stage = $('.ho-stage', sec)!, card = $('.ho-card', sec)!, ph = $('.ho-ph', sec)!, copy = $('.ho-copy', sec)!;
   const mm = gsap.matchMedia();
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     sec.classList.add('ho-live');
     const ease = gsap.parseEase('power2.inOut');
-    const M = 8;
-    let W = 0, H = 0, S = { x: 0, y: 0, w: 0, h: 0 };
-    const o = { p: 0 };
-    // The picture layer always covers the whole stage and never changes size, so it is painted once. The growing
-    // frame is a clip-path on it, and the photo inside is moved and scaled so it covers the frame exactly as it
-    // would at that size (object-fit: cover), zoomed 1.16 -> 1 from the frame's bottom edge. Only clip and
-    // transform change per frame: no layout, no repaint of the photo.
-    img.classList.add('is-clip');
-    const name = (ph.dataset.img || '').split('/').pop() || '';
-    const [iw, ih] = photoSize(name) || [3, 2];
-    const cover = (bw: number, bh: number) => Math.max(bw / iw, (bh * 1.12) / ih); // the img is 112% tall for the drift
+    const M = 14, P = 0.5; // the margin the card keeps before its last step to full bleed; extra photo height for the parallax
+    let W = 0, H = 0, S = { x: 0, y: 0, w: 0, h: 0 }, T = { l: 0, r: 0, t: 0, b: 0 };
+    const o = { p: 0, e: 0 };
+    // The card always covers the whole stage and never changes size, so it is painted once: a clip-path is the only
+    // thing that grows. Its words are laid out at full size from the start and only show once the clip holds every
+    // one of them with room to spare (the card never shows a cut word). The photo settles from 1.25 to 1 as it opens.
     let last = '';
     const render = () => {
-      const a = ease(clamp(o.p / 0.82, 0, 1));
-      const c = clamp((o.p - 0.82) / 0.18, 0, 1);
-      const m = M * (1 - c), rad = 6 * (1 - c);
+      const a = ease(clamp(o.p / 0.8, 0, 1));
+      const c = clamp((o.p - 0.8) / 0.2, 0, 1);
+      const m = M * (1 - c), rad = 8 * (1 - c);
       const x = lerp(S.x, m, a), y = lerp(S.y, m, a), w = lerp(S.w, W - 2 * m, a), h = lerp(S.h, H - 2 * m, a);
-      const z = 1.16 - 0.16 * a, k = (cover(w, h) / cover(W, H)) * z;
+      // parallax: once the scene lets go, the photo trails the page (moves down inside the card) and the words lead
+      const py = o.e * H * P * 0.5, ty = -o.e * H * 0.12;
       const clip = `inset(${y.toFixed(1)}px ${(W - x - w).toFixed(1)}px ${(H - y - h).toFixed(1)}px ${x.toFixed(1)}px round ${rad.toFixed(1)}px)`;
-      if (clip === last) return;
-      last = clip;
-      img.style.clipPath = clip;
-      ph.style.transform = `translate3d(${(x + w / 2 - W / 2).toFixed(1)}px, ${(y + h - (z * h) / 2 - H / 2).toFixed(1)}px, 0) scale(${k.toFixed(4)})`;
-      // the words fade out before the growing picture reaches any of them, so the photo never covers part of a line
-      let f = 1 - a;
-      for (const T of texts) {
-        const gap = Math.max(T.l - (x + w), x - T.r, T.t - (y + h), y - T.b);
-        f = Math.min(f, clamp(gap / T.m, 0, 1));
-      }
-      light.style.opacity = f.toFixed(3);
-      light.style.visibility = f <= 0 ? 'hidden' : '';
-    };
-    let texts: { l: number; r: number; t: number; b: number; m: number }[] = [];
-    const measureTexts = () => {
-      const st = stage.getBoundingClientRect();
-      texts = $$<HTMLElement>('.ho-title, .ho-note', sec).map((el) => {
-        const rg = document.createRange(); rg.selectNodeContents(el);
-        const b = rg.getBoundingClientRect(), dy = Number(gsap.getProperty(el, 'y')) || 0;
-        const T = { l: b.left - st.left, r: b.right - st.left, t: b.top - st.top - dy, b: b.bottom - st.top - dy, m: 40 };
-        // the fade starts at the room the text has while the picture is still small, at most 40px
-        const gap0 = Math.max(T.l - (S.x + S.w), S.x - T.r, T.t - (S.y + S.h), S.y - T.b);
-        T.m = Math.max(1, Math.min(40, gap0));
-        return T;
-      });
+      const key = `${clip}|${py.toFixed(1)}`;
+      if (key === last) return;
+      last = key;
+      card.style.clipPath = clip;
+      ph.style.transform = `translate3d(0, ${py.toFixed(1)}px, 0) scale(${(1.25 - 0.25 * a).toFixed(4)})`;
+      const inside = Math.min(T.l - x, x + w - T.r, T.t - y, y + h - T.b);
+      // the room it waits for scales with the room the words have at full size (a phone's text runs nearly edge to edge)
+      const need = Math.min(24, T.l * 0.25), ramp = clamp(T.l * 0.6, 12, 56);
+      const f = clamp((inside - need) / ramp, 0, 1);
+      copy.style.opacity = f.toFixed(3);
+      copy.style.visibility = f <= 0 ? 'hidden' : '';
+      copy.style.transform = `translate3d(0, ${(ty + 18 * (1 - f)).toFixed(1)}px, 0)`;
     };
     const measure = () => {
-      const r = stage.getBoundingClientRect(), s = slot.getBoundingClientRect();
-      W = r.width; H = r.height;
-      S = { x: s.left - r.left, y: s.top - r.top, w: s.width, h: s.height };
-      // the photo's box takes the photo's own shape, just big enough to cover the stage, so nothing inside it is
-      // cropped: the clip alone decides what shows, and any frame can be covered by moving and scaling the box
-      const c = cover(W, H), bw = iw * c, bh = (ih * c) / 1.12;
+      W = stage.clientWidth; H = stage.clientHeight;
+      const small = W < 768;
+      const sw = small ? Math.round(W * 0.34) : clamp(Math.round(W * 0.15), 130, 260), sh = Math.round(sw * 1.3);
+      S = { x: (W - sw) / 2, y: H * 0.54 - sh / 2, w: sw, h: sh };
+      // the photo's box takes the photo's own shape, just big enough to cover the stage plus the parallax room
+      const name = (ph.dataset.img || '').split('/').pop() || '';
+      const [iw, ih] = photoSize(name) || [3, 2];
+      const k = Math.max(W / iw, (H * (1 + P)) / ih), bw = iw * k, bh = ih * k;
       Object.assign(ph.style, { width: `${bw.toFixed(1)}px`, height: `${bh.toFixed(1)}px`, left: `${((W - bw) / 2).toFixed(1)}px`, top: `${((H - bh) / 2).toFixed(1)}px` });
-      measureTexts();
+      const keep = copy.style.transform;
+      copy.style.transform = 'none';
+      // the words' own box (not the padded block, which spans the whole width on a phone)
+      const rg = document.createRange(); rg.selectNodeContents(copy);
+      const sr = stage.getBoundingClientRect(), r = rg.getBoundingClientRect();
+      T = { l: r.left - sr.left, r: r.right - sr.left, t: r.top - sr.top, b: r.bottom - sr.top };
+      copy.style.transform = keep;
       last = '';
       render();
     };
     measure();
-    // once the picture fills the screen the pin lets go and it scrolls away like any other section
     gsap.to(o, {
       p: 1, ease: 'none', onUpdate: render,
-      scrollTrigger: { trigger: sec, pin: stage, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 1.3)}`, scrub: true, invalidateOnRefresh: true, onRefresh: measure },
+      scrollTrigger: { trigger: sec, pin: stage, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 1.4)}`, scrub: true, invalidateOnRefresh: true, onRefresh: measure },
     });
+    // once the card fills the screen the pin lets go; as it scrolls away the photo moves slower than the words
+    gsap.to(o, { e: 1, ease: 'none', onUpdate: render, scrollTrigger: { trigger: sec, start: 'bottom bottom', end: 'bottom top', scrub: true } });
+    document.fonts?.ready.then(measure);
     return () => {
       sec.classList.remove('ho-live');
-      img.classList.remove('is-clip');
-      [img, light].forEach((el) => el.removeAttribute('style'));
+      [card, copy].forEach((el) => el.removeAttribute('style'));
       Object.assign(ph.style, { transform: '', width: '', height: '', left: '', top: '' });
     };
   });
 }
 
-/* ================= FOOTER WINDOW: a wide view of the island that pans as the page moves ================= */
-export function initWindow() {
-  const win = $('[data-window]');
-  if (!win || env.reduced) return;
-  gsap.fromTo($('.fw-ph', win), { xPercent: 0 }, { xPercent: -16, ease: 'none', scrollTrigger: { trigger: win, start: 'top bottom', end: 'bottom top', scrub: true } });
-}
