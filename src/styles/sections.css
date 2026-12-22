@@ -394,33 +394,36 @@ main { position: relative; z-index: 2; }
 }
 .reduced .slat, .reduced .slat * { transition: none !important; }
 
-/* ============ REEF (split words grow) ============ */
+/* ============ REEF (media scale: the inset photo grows to full screen, then the coral count climbs) ============ */
 .reef { height: auto; }
 .reef-pin { position: relative; height: 100vh; height: 100dvh; overflow: hidden; display: grid; place-items: center; }
-.reef-words { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 32vw 1fr; align-items: center; width: 100%; font-size: clamp(34px, 5.4vw, 104px); line-height: 0.95; letter-spacing: -0.02em; font-family: var(--f-display); font-weight: 380; pointer-events: none; white-space: nowrap; }
-.rw-l { justify-self: end; padding-right: 2.5vw; }
-.rw-r { grid-column: 3; justify-self: start; padding-left: 2.5vw; }
-@media (max-width: 767px) { .reef-words { grid-template-columns: 1fr; gap: 46vh; text-align: center; } .rw-l, .rw-r { grid-column: 1; justify-self: center; padding: 0; } }
-.rw { display: block; will-change: transform, opacity; }
-.reef-frame { position: absolute; inset: 0; z-index: 1; clip-path: inset(32% 34% round 4px); will-change: clip-path; }
-@media (max-width: 767px) { .reef-frame { clip-path: inset(30% 18% round 4px); } }
-.reef-layer { position: absolute; inset: 0; transform: translate3d(0,0,0) scale(1.3); transform-origin: 50% 50%; will-change: transform; }
+/* resting state = the scene's first frame (initReef writes the same numbers), so set-up never moves anything */
+.reef-frame { position: absolute; inset: 0; z-index: 1; clip-path: inset(13% 11% round 8px); will-change: clip-path; }
+@media (max-width: 767px) { .reef-frame { clip-path: inset(17% 5% round 8px); } }
+.reef-layer { position: absolute; inset: 0; transform: translate3d(0,0,0) scale(1.22); transform-origin: 50% 50%; will-change: transform; }
 /* the shots waiting at opacity 0 keep their own layer, so the browser paints them ahead and the swap is a pure fade */
 .reef-shot { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; opacity: 0; transition: opacity 0.8s var(--e-quiet); will-change: opacity; }
 .reef-shot.is-on { opacity: 1; }
 .reef-shot .ph-cap { left: auto; right: var(--m); top: 96px; bottom: auto; }
-.reef-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(8 14 13 / 0.78), transparent 45%); opacity: 0; will-change: opacity; }
-.reef-caps { position: absolute; left: var(--m); right: var(--m); bottom: calc(40px + env(safe-area-inset-bottom)); display: grid; color: var(--on-photo); max-width: 520px; }
-.reef-caps li { grid-area: 1 / 1; font-size: var(--fs-lead); line-height: 1.45; opacity: 0; transform: translateY(16px); transition: opacity 0.6s var(--e-quiet), transform 0.6s var(--e-settle); }
-.reef-caps li b { display: block; font-family: var(--f-display); font-size: clamp(40px, 5vw, 84px); line-height: 0.9; letter-spacing: -0.022em; margin-bottom: 10px; color: var(--on-photo); }
+/* a flat veil (no blur) behind the count, deeper at the foot for the caption */
+.reef-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(8 14 13 / 0.84), rgb(8 14 13 / 0.58) 46%, rgb(8 14 13 / 0.5)); opacity: 0; will-change: opacity; }
+.reef-stat { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; color: var(--on-photo); padding: 0 var(--m); margin-top: -6vh; opacity: 0; will-change: opacity, transform; pointer-events: none; }
+.reef-label { font-family: var(--f-display); font-weight: 400; font-size: clamp(24px, 2.4vw, 38px); line-height: 1.1; letter-spacing: -0.015em; color: var(--on-photo); }
+.reef-num { font-family: var(--f-display); font-weight: 360; font-size: clamp(104px, 17vw, 280px); line-height: 1.04; letter-spacing: -0.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--on-photo); margin: 0.04em 0 0.02em; }
+.reef-sub { font-size: var(--fs-lead); line-height: 1.4; color: var(--on-photo); }
+.reef-caps { position: absolute; z-index: 2; left: var(--m); right: var(--m); bottom: calc(40px + env(safe-area-inset-bottom)); display: grid; color: var(--on-photo); max-width: 520px; }
+.reef-caps li { grid-area: 1 / 1; font-size: 16px; line-height: 1.5; opacity: 0; transform: translateY(16px); transition: opacity 0.6s var(--e-quiet), transform 0.6s var(--e-settle); }
+.reef-caps li b { display: block; font-weight: 600; font-size: 13px; letter-spacing: 0.02em; margin-bottom: 6px; color: var(--on-photo); }
 .reef-caps li.is-on { opacity: 1; transform: none; }
-.reduced .reef-frame, .no-js .reef-frame { clip-path: none; }
-.reduced .reef-shade { opacity: 1; }
-.reduced .reef-words { display: none; }
-.reduced .reef-caps { gap: 20px; max-width: 900px; grid-template-columns: repeat(3, 1fr); }
-.reduced .reef-caps li { grid-area: auto; font-size: 16px; }
-.reduced .reef-caps li b { font-size: clamp(32px, 3vw, 48px); }
-@media (max-width: 767px) { .reduced .reef-caps { grid-template-columns: 1fr; } }
+@media (max-width: 767px) { .reef-stat { margin-top: -14vh; } .reef-caps li { font-size: 15px; } }
+.reduced .reef-frame, html:not(.js) .reef-frame { clip-path: none; }
+.reduced .reef-layer, html:not(.js) .reef-layer { transform: none; }
+.reduced .reef-shade, html:not(.js) .reef-shade, .reduced .reef-stat, html:not(.js) .reef-stat { opacity: 1; }
+.reduced .reef-pin, html:not(.js) .reef-pin { height: auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 48px; padding: 120px 0 48px; }
+.reduced .reef-stat, html:not(.js) .reef-stat { margin-top: 0; }
+.reduced .reef-caps, html:not(.js) .reef-caps { position: relative; left: auto; right: auto; bottom: auto; margin: 0 var(--m); gap: 20px; max-width: 900px; grid-template-columns: repeat(3, 1fr); }
+.reduced .reef-caps li, html:not(.js) .reef-caps li { grid-area: auto; opacity: 1; transform: none; }
+@media (max-width: 767px) { .reduced .reef-caps, html:not(.js) .reef-caps { grid-template-columns: 1fr; } }
 
 /* ============ REST (arches) ============ */
 .rest { padding: var(--sec) 0; }
@@ -655,12 +658,11 @@ main { position: relative; z-index: 2; }
 /* footer window: a three-pane view of the shore that pans sideways as the page moves */
 .foot-window { position: relative; margin: clamp(40px, 5vw, 72px) 0 0; }
 .fw-view { position: relative; height: clamp(150px, 22vw, 320px); overflow: hidden; border-radius: var(--r-panel); background: #5F8384; }
-.fw-ph { position: absolute; top: 0; bottom: 0; left: 0; width: 120%; aspect-ratio: auto; border-radius: 0; }
+.fw-ph { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
 .fw-ph .ph-cap { display: none; }
 .fw-bar { position: absolute; top: 0; height: clamp(150px, 22vw, 320px); width: 6px; margin-left: -3px; background: var(--bg); }
 .fw-bar:nth-of-type(1) { left: 33.333%; } .fw-bar:nth-of-type(2) { left: 66.667%; }
 .foot-window figcaption { margin-top: 10px; font-size: 13px; color: var(--ink-3); }
-.reduced .fw-ph { width: 100%; }
 
 /* ============ REDUCED MOTION ============ */
 @media (prefers-reduced-motion: reduce) {
@@ -669,29 +671,27 @@ main { position: relative; z-index: 2; }
   .hero-word, .hero-word *, .wordmark, .wordmark * { transition: none !important; }
 }
 
-/* ============ HANDOFF: the picture grows to full screen, then scrolls on ============ */
-.handoff { position: relative; }
-.ho-stage { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gut); padding: var(--sec) var(--m) calc(var(--sec) * 0.5); }
-.ho-light { display: contents; }
-.ho-title { grid-row: 1; grid-column: 1 / 6; font-family: var(--f-display); font-weight: 400; font-size: clamp(32px, 3.6vw, 62px); line-height: 1.06; letter-spacing: -0.022em; text-wrap: balance; }
-.ho-title em { color: var(--accent); }
-.ho-slot { display: none; }
-.ho-img { grid-row: 1; grid-column: 6 / 10; position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-panel); }
-.ho-ph { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; aspect-ratio: auto; border-radius: 0; transform-origin: 50% 100%; }
-.ho-note { grid-row: 1; grid-column: 10 / 13; align-self: end; font-size: 15px; line-height: 1.5; color: var(--ink-2); max-width: 34ch; }
-.ho-live .ho-stage { display: block; position: relative; height: 100vh; height: 100dvh; padding: 0; overflow: hidden; }
-.ho-live .ho-light { display: grid; position: absolute; inset: 0; grid-template-columns: repeat(12, 1fr); grid-template-rows: auto 1fr auto; column-gap: var(--gut); padding: clamp(96px, 14vh, 140px) var(--m) clamp(32px, 6vh, 64px); }
-.ho-live .ho-title { grid-row: 1; grid-column: 1 / 5; }
-.ho-live .ho-slot { display: block; grid-row: 1 / 3; grid-column: 5 / 8; align-self: start; aspect-ratio: 4 / 5; max-height: 58vh; }
-.ho-live .ho-note { grid-row: 3; grid-column: 10 / 13; }
-.ho-live .ho-img { position: absolute; z-index: 2; aspect-ratio: auto; }
-@media (max-width: 767px) {
-  .ho-stage, .ho-live .ho-light { grid-template-columns: repeat(4, 1fr); }
-  .ho-title, .ho-note { grid-column: 1 / -1 !important; }
-  .ho-title { grid-row: 1; } .ho-img { grid-row: 2; grid-column: 1 / -1; } .ho-note { grid-row: 3; margin-top: 20px; }
-  .ho-live .ho-slot { grid-row: 2; grid-column: 2 / 5; margin-top: 28px; max-height: 44vh; }
-  .ho-live .ho-note { grid-row: 3; }
-}
+/* ============ HANDOFF: expanding card. A small card in the moss band grows into a full-screen panel, then scrolls
+   away with its photo moving slower than its words (parallax). Without the scene it is a plain photo panel. ============ */
+.handoff { position: relative; z-index: 2; }
+.ho-stage { padding: var(--sec) var(--m); }
+.ho-card { position: relative; display: grid; place-items: center; min-height: 86vh; min-height: 86dvh; overflow: hidden; border-radius: var(--r-panel); isolation: isolate; }
+.ho-media { position: absolute; inset: 0; z-index: 0; }
+.ho-ph { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+.ho-ph .ph-cap { left: auto; right: var(--m); top: 96px; bottom: auto; }
+.ho-shade { position: absolute; inset: 0; z-index: 1; background: rgb(12 15 9 / 0.5); pointer-events: none; }
+.ho-copy { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; max-width: 780px; padding: 96px var(--m); color: var(--on-photo); }
+.ho-copy .eyebrow { color: var(--on-photo); margin-bottom: 20px; }
+.ho-title { font-family: var(--f-display); font-weight: 400; font-size: clamp(36px, 5vw, 84px); line-height: 1.07; letter-spacing: -0.022em; text-wrap: balance; color: var(--on-photo); }
+.ho-note { margin-top: 22px; font-size: var(--fs-lead); line-height: 1.5; color: var(--on-photo); max-width: 46ch; }
+.ho-btn { margin-top: 32px; --ring: inset 0 0 0 1px rgb(248 246 239 / 0.7); color: var(--on-photo); }
+/* live scene: the stage is one screen; the card covers it and a clip-path decides how much of it shows */
+.ho-live .ho-stage { position: relative; height: 100vh; height: 100dvh; padding: 0; overflow: hidden; }
+.ho-live .ho-card { position: absolute; inset: 0; min-height: 0; border-radius: 0; will-change: clip-path; }
+.ho-live .ho-ph { right: auto; bottom: auto; transform-origin: 50% 50%; will-change: transform; }
+.ho-live .ho-copy { opacity: 0; will-change: opacity, transform; }
+/* stepped transition (initSteps): the band overlaps the end of the reef while its stepped edge climbs */
+.handoff.is-steps { will-change: clip-path; }
 
 /* ============ HOVER: lift with a shadow left behind ============
    Every button and hover-able component rises a few pixels on an ease-out curve. Its crisp moss shadow (no blur) is the
@@ -740,9 +740,6 @@ main { position: relative; z-index: 2; }
 /* the villa cards shrink under the next one while the stay stack scrubs: on their own layer the scale is a
    compositor move instead of a repaint of the whole card */
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) { .villa-card { will-change: transform; } }
-/* handoff: the frame is a clip on a full-stage picture layer, so growing it never repaints the photo */
-.ho-live .ho-img.is-clip { left: 0; top: 0; width: 100%; height: 100%; border-radius: 0; }
-.ho-live .ho-img.is-clip .ho-ph { right: auto; bottom: auto; transform-origin: 50% 50%; will-change: transform; }
 
 /* ============ DEPTH AND PRINT (depth.ts) ============
    Halftone prints are canvases painted once over their photo; the wordmark's letters stretch from the baseline. */
@@ -754,3 +751,6 @@ main { position: relative; z-index: 2; }
 .wordmark.is-kinetic .wm > span { will-change: transform; }
 .hero-pic > picture { position: absolute; inset: 0; display: block; will-change: transform; }
 .foot-window.is-pan .fw-ph > img { scale: 1.06; }
+/* parallax photos (photoParallax in depth.ts): more room above and below than the standard 6% drift */
+.ph[data-parallax] > img, .ph[data-parallax] > .ht { inset: -13% 0; height: 126%; }
+.ph[data-parallax]::before { scale: 1.3; }
