@@ -23,7 +23,11 @@ npm run build    # outputs dist/
 
 ## Photos
 
-Drop files into `public/media/` with the names in `ASSETS.md`. Missing files show as tinted blocks with a caption, so the page never looks broken. The hero uses one photo, shot 06 (the north landing), served as `06-jetty-hero-800.webp` and `06-jetty-hero-1200.webp` and preloaded in `index.html`; the two pill windows in the headline are drawn from that same photo. The site has no video.
+Drop files into `public/media/` with the names in `ASSETS.md`. Missing files show as tinted blocks with a caption, so the page never looks broken. The site uses 46 photos in 60 slots; `docs/image-prompts.md` has the prompt for each one, its batch and how every slot crops it.
+
+File names start with the photo's number, then a slug from its caption (`22-nest-team.jpg`). The numbers follow the generation batches listed in `tools/photo-batches.json`; to renumber, edit that list and run `python3 tools/renumber-photos.py`, which renames the files and rewrites every reference. `tools/make-photos.py` reads names as they are, so the number is only for keeping the files in order.
+
+The hero uses one photo, photo 1 (the north landing), served as `01-jetty-hero-800` and `01-jetty-hero-1200` (.avif and .webp) and preloaded in `index.html`; the two pill windows in the headline are drawn from that same photo. The site has no video.
 
 ## Forms
 

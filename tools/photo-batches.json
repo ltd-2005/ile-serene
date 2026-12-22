@@ -1,0 +1,16 @@
+{
+  "_about": "Generation batches for the site's photos, in file order. A photo's number is its position in this list (1 to N), so to renumber, reorder or edit this file and run: python3 tools/renumber-photos.py",
+  "batches": [
+    { "name": "The north landing and the open sea", "note": "Same jetty, boathouse and horizon from the same shore; day, dawn and night.", "photos": ["jetty", "night-sky", "dawn"] },
+    { "name": "Kaz Morne on the ridge", "note": "One house: steep tin roof, wraparound veranda, timber walls and old shutters, the same granite ridge.", "photos": ["kaz-ridge", "kaz-morne", "kaz-veranda", "kaz-bedroom", "kaz-pool"] },
+    { "name": "The Takamaka Houses in the forest", "note": "Same stilted houses, louvred walls, boardwalk and takamaka trunks; late light into dusk.", "photos": ["takamaka-house", "boardwalk", "takamaka-bedroom", "takamaka-bath"] },
+    { "name": "The Lagoon Pavilions", "note": "Same pale timber deck, granite steps, plunge pool and turquoise lagoon; bright late morning.", "photos": ["pavilion-terrace", "pavilion-steps", "pavilion-living"] },
+    { "name": "The Field Cabin and field notes", "note": "Same weathered timber, plain furniture and field gear; soft overcast forest light.", "photos": ["cabin-porch", "cabin-desk", "notebook"] },
+    { "name": "Anse Torti and the shore", "note": "Same pale sand and rounded pink granite boulders; morning into midday.", "photos": ["anse-torti", "hawksbill-nesting", "hatchlings", "nest-team", "young-rangers"] },
+    { "name": "Baie Lanmer and the lagoon from the surface", "note": "Same shallow turquoise bay, seagrass patches and island skyline; sea-level and drone views.", "photos": ["baie-lanmer", "kayaks", "blacktip", "monsoon-rain", "schooner"] },
+    { "name": "Under the water", "note": "Same clear blue-green water, coral types and sun rays; 4 to 12 m depth.", "photos": ["outer-reef", "green-turtle", "nursery", "survey-divers", "reef-2011", "reef-2026"] },
+    { "name": "Forest, granite and the summit", "note": "Same takamaka forest, latanier palms and pink granite; damp morning cloud, then dusk on the summit.", "photos": ["takamaka-forest", "mangrove", "glacis", "magpie-robin", "coco-de-mer", "morne-summit", "fruit-bats"] },
+    { "name": "La Plaine tortoises", "note": "Same old plantation lawn, takamaka shade and dappled late-morning light.", "photos": ["tortoise", "tortoise-weigh"] },
+    { "name": "The old stone buildings at evening", "note": "Same coral-stone walls, dark timber and warm lamp light.", "photos": ["kalorife", "cinnamon-house", "kari-zourit"] }
+  ]
+}
