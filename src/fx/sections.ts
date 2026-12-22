@@ -82,98 +82,135 @@ export function initTypewriter() {
   });
 }
 
-/* ================= PARTING TEXT: lines open around a picture that holds still ================= */
-export function initParting() {
-  const box = $('[data-part]');
-  if (!box || env.reduced) return;
-  const text = $('[data-part-text]', box)!, img = $('.part-img', box)!;
-  let halves: { l: HTMLElement; r: HTMLElement; line: HTMLElement }[] = [];
-  const moved = new WeakMap<HTMLElement, number>();
-  const cur = new WeakMap<HTMLElement, number>();
-  // Each line parts around an oval drawn around the picture (an ellipse that contains its corners, plus a margin),
-  // so the gap is widest level with the picture's middle and narrows above and below it. The words ease out toward
-  // that target, but never less than the rectangle rule, so no letter ever sits on the picture.
-  let raf = 0, last = 0, live = false;
-  // the words' resting boxes are measured once per split or resize (relative to the section, with their own shift
-  // taken out), so each frame reads only two rectangles and then writes every transform in one pass: no layout thrash
-  type Geo = { top: number; bottom: number; h: number; lL: number; lR: number; rL: number; rR: number };
-  let geo: Geo[] = [];
+/* ================= MASKED HEADLINE: a full-screen photo is masked down into one word of the heading ================= */
+export function initMaskHead() {
+  const box = $('[data-mask-head]');
+  if (!box) return;
+  const stage = $('.mh-stage', box)!, fig = $('.mh-ph', box)!, cv = $<HTMLCanvasElement>('.mh-canvas', box)!;
+  const copy = $('.mh-copy', box)!, key = $('.mh-key', box)!, title = $('.mh-title', box)!;
+  const fades = $$<HTMLElement>('.eyebrow, .mh-title, .mh-text', copy);
+  if (env.reduced) { box.classList.add('is-still'); return; }
+  box.classList.add('is-live');
+  const word = fig.dataset.word || key.textContent || '';
+  const ctx = cv.getContext('2d')!;
+  const fallback = getComputedStyle(fig).getPropertyValue('--b').trim() || '#333';
+  let img: HTMLImageElement | null = null;
+  // The geometry (stage size, the word's shape at a base size, where the heading's own word sits) is measured once
+  // per resize. Each frame then draws: the photo, cut to the word (destination-in), and while it is still being
+  // masked, the photo again behind it at falling opacity (destination-over).
+  const g = { W: 1, H: 1, k: 1, F: 100, fam: 'serif', wgt: '400', ls: 0, ww: 1, asc: 1, desc: 0, kx: 0, ky: 0, Sk: 0.2 };
   const measure = () => {
-    const bb = box.getBoundingClientRect();
-    geo = halves.map(({ l, r, line }) => {
-      const lb = line.getBoundingClientRect(), a = l.getBoundingClientRect(), c = r.getBoundingClientRect();
-      const ml = moved.get(l) || 0, mr = moved.get(r) || 0;
-      return { top: lb.top - bb.top, bottom: lb.bottom - bb.top, h: lb.height, lL: a.left + ml - bb.left, lR: a.right + ml - bb.left, rL: c.left - mr - bb.left, rR: c.right - mr - bb.left };
-    });
+    const r = stage.getBoundingClientRect();
+    g.W = r.width; g.H = r.height;
+    // a sharp canvas, but never more than ~4.2 million pixels to fill per frame
+    g.k = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4.2e6 / Math.max(1, g.W * g.H)));
+    cv.width = Math.round(g.W * g.k); cv.height = Math.round(g.H * g.k);
+    const cs = getComputedStyle(title);
+    g.fam = cs.fontFamily; g.wgt = cs.fontWeight;
+    const fk = parseFloat(cs.fontSize) || 48;
+    const lsEm = (parseFloat(cs.letterSpacing) || 0) / fk; // 'normal' parses as NaN -> 0
+    // the base size makes the word 88% of the stage width (and never taller than 70% of it)
+    const probe = (F: number) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.font = `${g.wgt} ${F}px ${g.fam}`;
+      (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(lsEm * F).toFixed(2)}px`;
+      return ctx.measureText(word);
+    };
+    let m = probe(100);
+    g.F = Math.min((100 * g.W * 0.88) / Math.max(1, m.width), (100 * g.H * 0.7) / Math.max(1, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+    m = probe(g.F);
+    g.ls = lsEm * g.F; g.ww = m.width; g.asc = m.actualBoundingBoxAscent; g.desc = m.actualBoundingBoxDescent;
+    // the heading's word: its left edge and baseline in stage pixels (a zero-size mark sitting on the baseline), and
+    // the scale that makes the drawn word exactly as wide (the heading uses a smaller optical size than the canvas)
+    const kr = key.getBoundingClientRect();
+    const mark = document.createElement('i');
+    mark.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    key.append(mark);
+    const base = mark.getBoundingClientRect().top;
+    mark.remove();
+    g.Sk = Math.min(fk / g.F * 1.2, kr.width / Math.max(1, g.ww));
+    g.kx = kr.left - r.left;
+    g.ky = base - r.top;
   };
-  const step = (dt: number) => {
-    const ib = img.getBoundingClientRect(), bb = box.getBoundingClientRect();
-    const pad = Math.max(18, ib.width * 0.12);
-    const cx = (ib.left + ib.right) / 2, cy = (ib.top + ib.bottom) / 2;
-    const A = (ib.width / 2) * Math.SQRT2 + pad, k = 1 - Math.exp(-dt * 9);
-    let moving = false;
-    const out: [HTMLElement, number][] = [];
-    halves.forEach(({ l, r }, i) => {
-      const g = geo[i];
-      if (!g) return;
-      const top = bb.top + g.top, bottom = bb.top + g.bottom;
-      const B = (ib.height / 2) * Math.SQRT2 + g.h * 0.35;
-      const dy = Math.max(0, top - cy, cy - bottom);
-      const half = dy < B ? A * Math.sqrt(1 - (dy / B) ** 2) : 0;
-      const hit = bottom > ib.top - 6 && top < ib.bottom + 6;
-      const lRight = bb.left + g.lR, rLeft = bb.left + g.rL;
-      // never push a half past the edge of the section; on narrow phones this eats into the margin, not the picture
-      const roomL = Math.max(0, g.lL - 4), roomR = Math.max(0, bb.width - 4 - g.rR);
-      const tl = half ? Math.min(Math.max(0, lRight - (cx - half)), roomL) : 0;
-      const tr = half ? Math.min(Math.max(0, cx + half - rLeft), roomR) : 0;
-      const ml = hit ? Math.min(Math.max(0, lRight - (ib.left - pad)), roomL) : 0;
-      const mr = hit ? Math.min(Math.max(0, ib.right + pad - rLeft), roomR) : 0;
-      ([[l, tl, ml, -1], [r, tr, mr, 1]] as [HTMLElement, number, number, number][]).forEach(([e, t, m, sign]) => {
-        let c = cur.get(e) ?? t;
-        c += (t - c) * (dt ? k : 1);
-        if (Math.abs(t - c) < 0.2) c = t; else moving = true;
-        cur.set(e, c);
-        const v = Math.max(c, m);
-        if (v !== moved.get(e)) { moved.set(e, v); out.push([e, sign * v]); }
-      });
-    });
-    out.forEach(([e, x]) => (e.style.transform = `translateX(${x.toFixed(1)}px)`)); // 2D: a layer only while live (will-change)
-    return moving;
+  const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const o = { p: 0 };
+  const drawPhoto = (z: number) => {
+    const { W, H } = g;
+    if (!img) { ctx.fillStyle = fallback; ctx.fillRect(0, 0, W, H); return; }
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const c = Math.max(W / iw, H / ih) * z, dw = iw * c, dh = ih * c;
+    ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
   };
-  const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const moving = step(dt);
-    raf = live || moving ? requestAnimationFrame(tick) : 0;
+  let lastP = -1, lastOp = '';
+  const render = () => {
+    const p = o.p;
+    if (p === lastP) return;
+    lastP = p;
+    const { W, H, k, F, ww, asc, desc, Sk, kx, ky } = g;
+    // 0-0.42: the photo is masked down into the word, which shrinks from 6x to fill the screen's width
+    // 0.42-0.5: holds. 0.5-0.72: shrinks into the heading's word. 0.74-0.86: hands over to the heading.
+    const m = smooth(0.04, 0.42, p), q = smooth(0.5, 0.72, p);
+    const S0 = 6;
+    const s1 = Math.pow(S0, 1 - m);
+    const s = s1 * Math.pow(Sk, q);
+    // the glyphs' centre: the middle of the screen, then the heading's word
+    const c1x = W / 2, c1y = H / 2;
+    const c2x = kx + (Sk * ww) / 2, c2y = ky - (Sk * (asc - desc)) / 2;
+    const cx = c1x + (c2x - c1x) * q, cy = c1y + (c2y - c1y) * q;
+    const x = cx - (s * ww) / 2, y = cy + (s * (asc - desc)) / 2;
+    const a = 1 - m; // how much of the photo still shows outside the letters
+    const z = 1.1 - 0.1 * m;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, H);
+    drawPhoto(z);
+    if (a < 1) {
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.setTransform(k * s, 0, 0, k * s, k * x, k * y);
+      ctx.font = `${g.wgt} ${F}px ${g.fam}`;
+      (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${g.ls.toFixed(2)}px`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#000';
+      ctx.fillText(word, 0, 0);
+      if (a > 0.001) {
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.globalCompositeOperation = 'destination-over';
+        ctx.globalAlpha = a;
+        drawPhoto(z);
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // hand-over: the drawn word fades as the heading (where the same word sits) fades in, so no line is ever
+    // covered by the picture
+    const h = smooth(0.74, 0.86, p);
+    const op = (1 - h).toFixed(3);
+    if (op !== lastOp) {
+      lastOp = op;
+      cv.style.opacity = op;
+      cv.style.visibility = h >= 1 ? 'hidden' : '';
+      fades.forEach((el) => { el.style.opacity = h.toFixed(3); });
+      copy.style.visibility = h <= 0 ? 'hidden' : 'visible';
+    }
   };
-  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-  const render = () => { measure(); step(0); };
-  SplitText.create(text, {
-    type: 'lines,words', linesClass: 'part-line', wordsClass: 'part-w', autoSplit: true, aria: 'auto',
-    onSplit(self) {
-      halves = [];
-      // halves are built from single words (a bold run is unwrapped into bold words), so a line always
-      // divides near its middle and each half stays narrow enough to fit beside the picture
-      (self.lines as HTMLElement[]).forEach((line) => {
-        const words = $$<HTMLElement>('.part-w', line).filter((w) => w.textContent!.trim());
-        words.forEach((w) => { if (w.parentElement?.closest('b') && line.contains(w.parentElement.closest('b'))) w.classList.add('is-b'); });
-        const total = words.reduce((acc, w) => acc + w.offsetWidth, 0);
-        const l = document.createElement('span'), r = document.createElement('span');
-        l.className = 'pl'; r.className = 'pr';
-        let acc = 0;
-        words.forEach((w) => {
-          const width = w.offsetWidth;
-          const side = acc + width / 2 <= total / 2 ? l : r;
-          if (side.childNodes.length) side.append(' ');
-          side.append(w);
-          acc += width;
-        });
-        line.replaceChildren(l, ' ', r);
-        halves.push({ l, r, line });
-      });
-      render();
-    },
+  const refit = () => { measure(); lastP = -1; render(); };
+  refit();
+  // the photo is the page's own full-size copy, loaded into the hidden frame like any other picture
+  const take = () => {
+    const im = $<HTMLImageElement>('img', fig);
+    if (!im) return false;
+    const done = () => { if (im.naturalWidth) { img = im; lastP = -1; render(); } };
+    if (im.complete) done(); else im.addEventListener('load', done, { once: true });
+    return true;
+  };
+  if (!take()) { const mo = new MutationObserver(() => { if (take()) mo.disconnect(); }); mo.observe(fig, { childList: true }); }
+  ScrollTrigger.create({
+    trigger: stage, pin: true, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 1.7)}`, scrub: true,
+    onRefresh: refit,
+    onUpdate: (s) => { o.p = s.progress; render(); },
   });
-  ScrollTrigger.create({ trigger: box, start: 'top bottom', end: 'bottom top', onToggle: (self) => { live = self.isActive; box.classList.toggle('is-live', live); wake(); }, onUpdate: wake, onRefresh: render });
+  document.fonts?.ready.then(refit);
 }
 
 export function initMap() {
@@ -376,57 +413,79 @@ export function initSpecies() {
   gsap.from($$('.spc-ph', grid), { scale: 1.25, duration: 1.8, ease: 'settle', stagger: 0.09, clearProps: 'scale', scrollTrigger: { trigger: grid, start: 'top 82%', once: true } });
 }
 
-/* ================= MARQUEE: speed follows the scroll ================= */
-export function initMarquee() {
-  const sec = $('[data-marquee]');
+/* ================= SCATTER TYPE: the getting-here facts travel across, letters dropping into line ================= */
+export function initScatter() {
+  const sec = $('[data-scatter]');
   if (!sec) return;
-  const mm = gsap.matchMedia();
-  /* wide screens: the facts sit on a swell. The mask stroke draws along the path as you scroll in
-     (letters appear one after another, soft at the edge) and wipes off from the start as you leave. */
-  mm.add('(min-width: 768px)', () => {
-    const tp = $<SVGTextPathElement>('[data-mq-tp]', sec)!, path = $<SVGPathElement>('#mq-path', sec)!;
-    const reveal = $<SVGUseElement>('.mq-reveal', sec)!, text = $<SVGTextElement>('.mq-text', sec)!;
-    // fit the sentence to the path once the face is in
-    const fit = () => {
-      text.style.fontSize = '40px';
-      const len = path.getTotalLength(), w = (tp as unknown as SVGTextContentElement).getComputedTextLength() || 1;
-      text.style.fontSize = `${Math.min(48, (40 * len * 0.9) / w).toFixed(1)}px`;
-    };
-    fit(); document.fonts?.ready.then(fit);
-    const set = (a: number, b: number) => { reveal.style.strokeDasharray = `${Math.max(0, b - a).toFixed(4)} 3`; reveal.style.strokeDashoffset = String((-a).toFixed(4)); };
-    if (env.reduced) { set(0, 1.2); return; }
-    set(0, 0);
-    const st = ScrollTrigger.create({
-      trigger: sec, start: 'top 85%', end: 'bottom 10%', scrub: true,
-      onUpdate: (s) => {
-        const p = s.progress;
-        const head = clamp(p / 0.5, 0, 1) * 1.25, tail = clamp((p - 0.62) / 0.38, 0, 1) * 1.25;
-        set(tail - 0.12, head);
-        tp.setAttribute('startOffset', `${(2 - p * 4).toFixed(2)}%`);
-      },
-    });
-    return () => st.kill();
+  const line = $('.sc-line', sec)!;
+  // letters inside nowrap words (so a word never breaks), separators kept as they are
+  const letters: HTMLElement[] = [];
+  const split = (node: Node) => {
+    for (const n of Array.from(node.childNodes)) {
+      if (n.nodeType === 1) { if ((n as HTMLElement).tagName === 'B') split(n); continue; }
+      if (n.nodeType !== 3) continue;
+      const frag = document.createDocumentFragment();
+      (n.textContent || '').split(/(\s+)/).forEach((t) => {
+        if (!t) return;
+        if (/^\s+$/.test(t)) { frag.append(' '); return; }
+        const w = document.createElement('span'); w.className = 'sc-w';
+        for (const ch of Array.from(t)) { const c = document.createElement('span'); c.className = 'sc-ch'; c.textContent = ch; w.append(c); letters.push(c); }
+        frag.append(w);
+      });
+      n.replaceWith(frag);
+    }
+  };
+  split(line);
+  if (env.reduced) { sec.classList.add('is-still'); return; }
+  sec.classList.add('is-live');
+  // each letter gets its own way in: above or below the line (mostly alternating, a few repeats), how far, and a tilt.
+  // A fixed seed, so the scatter is the same on every visit.
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const way = letters.map((_, i) => {
+    const dir = (i % 2 ? 1 : -1) * (rnd() < 0.22 ? -1 : 1);
+    return { dir, amp: 0.45 + rnd() * 1.75, rot: (rnd() * 2 - 1) * 34, lag: rnd() * 0.18 };
   });
-  /* phones: the plain velocity marquee */
-  mm.add('(max-width: 767px)', () => {
-    if (env.reduced) return;
-    const row = $('.mq-row', sec)!;
-    const set = $('.mq-set', sec)!;
-    const copy = set.cloneNode(true) as HTMLElement; copy.setAttribute('aria-hidden', 'true'); row.append(copy);
-    let x = 0, w = set.offsetWidth, dir = 1, boost = 0, on = false;
-    const ro = new ResizeObserver(() => (w = set.offsetWidth)); ro.observe(set);
-    const io = new IntersectionObserver(([e]) => (on = e.isIntersecting)); io.observe(sec);
-    const st = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onUpdate: (s) => { const v = s.getVelocity(); dir = v < 0 ? -1 : 1; boost = Math.min(Math.abs(v) / 120, 14); } });
-    const tick = (_t: number, dt: number) => {
-      if (!on) return;
-      boost *= 0.94;
-      x -= (0.9 + boost) * dir * (dt / 16.67);
-      if (x <= -w) x += w; if (x > 0) x -= w;
-      row.style.transform = `translate3d(${x}px,0,0)`;
-    };
-    gsap.ticker.add(tick);
-    return () => { gsap.ticker.remove(tick); ro.disconnect(); io.disconnect(); st.kill(); copy.parentNode?.removeChild(copy); row.style.transform = ''; };
+  const base = new Float32Array(letters.length);
+  const last: string[] = letters.map(() => '');
+  const geo = { W: 1, fs: 16, w: 1, x0: 0, x1: 0 };
+  const measure = () => {
+    line.style.transform = 'none';
+    const lr = line.getBoundingClientRect();
+    letters.forEach((el, i) => { const r = el.getBoundingClientRect(); base[i] = r.left + r.width / 2 - lr.left; });
+    geo.W = sec.clientWidth;
+    geo.fs = parseFloat(getComputedStyle(line).fontSize) || 16;
+    geo.w = line.scrollWidth;
+    // the line starts with its first word just right of the middle and travels until its last word has settled
+    geo.x0 = geo.W * 0.5;
+    geo.x1 = geo.W * 0.42 - geo.w;
+    last.fill('');
+  };
+  const o = { p: 0 };
+  const render = () => {
+    const { W, fs, x0, x1 } = geo;
+    const x = x0 + (x1 - x0) * o.p;
+    line.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+    const from = W * 0.56, span = W * 0.44;
+    for (let i = 0; i < letters.length; i++) {
+      const sx = base[i] + x;
+      // 0 once a letter is left of 56% of the width, 1 at the right edge and beyond
+      let u = clamp((sx - from) / span + way[i].lag, 0, 1);
+      u = u * u * (3 - 2 * u);
+      const k = Math.round(u * 60) / 60;
+      const t = k === 0 ? '' : `translate(0, ${(way[i].dir * way[i].amp * fs * k).toFixed(1)}px) rotate(${(way[i].rot * k).toFixed(1)}deg)`;
+      if (t !== last[i]) { last[i] = t; letters[i].style.transform = t; }
+    }
+  };
+  measure(); render();
+  // pinned while the line crosses: a little under one pixel of travel per pixel of scroll, so it can be read
+  ScrollTrigger.create({
+    trigger: sec, pin: true, start: 'center center', end: () => `+=${Math.round((geo.x0 - geo.x1) * 0.85)}`,
+    scrub: true, invalidateOnRefresh: true,
+    onRefresh: () => { measure(); render(); },
+    onUpdate: (s) => { o.p = s.progress; render(); },
   });
+  document.fonts?.ready.then(() => { measure(); render(); queueRefresh(); });
 }
 
 /* ================= STAY: sticky stack ================= */

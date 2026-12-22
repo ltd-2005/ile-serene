@@ -1,24 +1,15 @@
-<section class="marquee" aria-label="Getting here at a glance" data-marquee data-tone="sun">
-  <!-- Text on a path: the facts write themselves along the swell as you scroll in, and wash out as you leave -->
-  <svg class="mq-wave" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-    <defs>
-      <path id="mq-path" d="M-40 300 C 180 300, 260 130, 470 130 S 760 300, 960 290 S 1230 70, 1400 90 S 1600 220, 1660 230" />
-      <filter id="mq-soft" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="14" /></filter>
-      <mask id="mq-mask" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="620">
-        <path d="M-40 300 C 180 300, 260 130, 470 130 S 760 300, 960 290 S 1230 70, 1400 90 S 1600 220, 1660 230" class="mq-reveal" fill="none" stroke="#fff" stroke-width="150" stroke-linecap="round" pathLength="1" filter="url(#mq-soft)" />
-      </mask>
-    </defs>
-    <path d="M-40 300 C 180 300, 260 130, 470 130 S 760 300, 960 290 S 1230 70, 1400 90 S 1600 220, 1660 230" class="mq-line" fill="none" pathLength="1" />
-    <text class="mq-text" mask="url(#mq-mask)"><textPath href="#mq-path" startOffset="2%" data-mq-tp>Helicopter from Mahé <tspan class="mq-b">35 min</tspan>   ·   Boat from Praslin <tspan class="mq-b">55 min</tspan>   ·   Hawksbill nesting <tspan class="mq-b">Oct-Mar</tspan>   ·   Clearest water <tspan class="mq-b">Apr-May, Oct-Nov</tspan>   ·   Island closed <tspan class="mq-b">8 Jun-11 Jul</tspan></textPath></text>
-  </svg>
-  <div class="mq-row">
-    <ul class="mq-set">
-      <li>Helicopter from Mahé <b>35 min</b></li>
-      <li>Boat from Praslin <b>55 min</b></li>
-      <li>Hawksbill nesting <b>Oct-Mar</b></li>
-      <li>Clearest water <b>Apr-May, Oct-Nov</b></li>
-      <li>Island closed <b>8 Jun-11 Jul</b></li>
-      <li>Day visits <b>Tue and Fri</b></li>
+<section class="scatter" aria-label="Getting here at a glance" data-scatter data-tone="sun">
+  <!-- Scatter type: the facts travel across as you scroll. Letters arrive from above and below the line at the right
+       edge, tilted, and drop into place as they move left (initScatter in sections.ts). -->
+  <div class="sc-stage">
+    <p class="sc-line" aria-hidden="true">Helicopter from Mahé <b>35 min</b><i class="sc-dot"></i>Boat from Praslin <b>55 min</b><i class="sc-dot"></i>Hawksbill nesting <b>Oct-Mar</b><i class="sc-dot"></i>Clearest water <b>Apr-May, Oct-Nov</b><i class="sc-dot"></i>Island closed <b>8 Jun-11 Jul</b><i class="sc-dot"></i>Day visits <b>Tue and Fri</b></p>
+    <ul class="sr-only">
+      <li>Helicopter from Mahé: 35 min</li>
+      <li>Boat from Praslin: 55 min</li>
+      <li>Hawksbill nesting: Oct-Mar</li>
+      <li>Clearest water: Apr-May, Oct-Nov</li>
+      <li>Island closed: 8 Jun-11 Jul</li>
+      <li>Day visits: Tue and Fri</li>
     </ul>
   </div>
 </section>

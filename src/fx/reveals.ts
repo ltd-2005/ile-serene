@@ -77,11 +77,13 @@ export function counters() {
 }
 
 /**
- * Manifesto: text fill wave. Letters fill from faint to ink with the scroll; a soft moss tint rides the
- * leading edge of the wave, about ten letters wide. Photo pills grow as the wave reaches them.
+ * Highlight flicker (opening paragraph): the words wait dim, and a band of light runs through them as you scroll.
+ * Each word flickers on, holds bright for a few words' worth of scroll, then fades back to a readable soft tone.
+ * The order is a little shuffled (each word is up to ~1.5 words early or late), so it lights in a staggered way
+ * rather than marching. Pills pop open as the light reaches them.
  */
-export function scrubWords() {
-  const p = $('[data-scrub-words]');
+export function flickerWords() {
+  const p = $('[data-flicker]');
   if (!p) return;
   const walk = (node: Node) => {
     for (const n of Array.from(node.childNodes)) {
@@ -90,8 +92,7 @@ export function scrubWords() {
       (n.textContent || '').split(/(\s+)/).forEach((t) => {
         if (!t) return;
         if (/^\s+$/.test(t)) { frag.append(t); return; }
-        const w = document.createElement('span'); w.className = 'w';
-        for (const ch of Array.from(t)) { const c = document.createElement('span'); c.className = 'ch'; c.textContent = ch; w.append(c); }
+        const w = document.createElement('span'); w.className = 'w'; w.textContent = t;
         frag.append(w);
       });
       n.replaceWith(frag);
@@ -100,33 +101,47 @@ export function scrubWords() {
   walk(p);
   p.setAttribute('aria-label', p.textContent!.replace(/\s+/g, ' ').trim());
   $$('.w', p).forEach((w) => w.setAttribute('aria-hidden', 'true'));
-  if (env.reduced) { p.classList.add('is-filled'); return; }
-  // one list in reading order: letters, and pills as a single step each
-  const parts = $$<HTMLElement>('.ch, .pill', p);
+  if (env.reduced) { p.classList.add('is-lit'); return; }
+  const parts = $$<HTMLElement>('.w, .pill', p);
   const pills = parts.filter((el) => el.classList.contains('pill'));
   gsap.set(pills, { '--ps': 0.35 });
-  const N = parts.length, WAVE = 10;
+  // DIM before the light, ON while lit, REST after it has passed (opacity of the head colour)
+  const DIM = 0.14, ON = 1, REST = 0.66;
+  const FLICK = 0.7, HOLD = 2.2, FADE = 5; // in words of travel
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const at = parts.map((_, i) => i + (rnd() * 2 - 1) * 1.8);
+  const N = parts.length, SPAN = N + 1.8 + FLICK + HOLD + FADE;
   const last = new Float32Array(N).fill(-1);
-  const pillDone = new Set<HTMLElement>();
+  const popped = new Set<HTMLElement>();
+  const level = (d: number) => {
+    if (d < 0) return DIM;
+    if (d < FLICK) {
+      // on, off, on: a quick flicker as it catches
+      const f = d / FLICK;
+      return f < 0.3 ? ON : f < 0.55 ? 0.3 : ON;
+    }
+    if (d < FLICK + HOLD) return ON;
+    const f = Math.min(1, (d - FLICK - HOLD) / FADE);
+    return ON + (REST - ON) * f * f * (3 - 2 * f);
+  };
   const paint = (prog: number) => {
-    const head = prog * (N + WAVE);
+    const head = prog * SPAN - 1.8;
     for (let i = 0; i < N; i++) {
-      const f = Math.min(1, Math.max(0, (head - i) / WAVE));
-      const q = Math.round(f * 40) / 40;
-      if (q === last[i]) continue;
-      last[i] = q;
+      const d = head - at[i];
       const el = parts[i];
       if (el.classList.contains('pill')) {
-        if (q > 0.3 && !pillDone.has(el)) { pillDone.add(el); gsap.to(el, { '--ps': 1, duration: 0.9, ease: 'back.out(1.6)' }); }
-        else if (q === 0 && pillDone.has(el)) { pillDone.delete(el); gsap.to(el, { '--ps': 0.35, duration: 0.5, ease: 'quiet' }); }
+        if (d > 0 && !popped.has(el)) { popped.add(el); gsap.to(el, { '--ps': 1, duration: 0.9, ease: 'back.out(1.6)' }); }
+        else if (d <= 0 && popped.has(el)) { popped.delete(el); gsap.to(el, { '--ps': 0.35, duration: 0.5, ease: 'quiet' }); }
         continue;
       }
-      el.style.setProperty('--f', String(q));
-      el.style.setProperty('--g', String(Math.sin(Math.PI * q).toFixed(3)));
+      const q = Math.round(level(d) * 50) / 50;
+      if (q === last[i]) continue;
+      last[i] = q;
+      el.style.opacity = String(q);
     }
   };
   paint(0);
-  // the wave runs ahead of the reader: every line on screen is filled by the time the paragraph's last line is in the
-  // lower fifth of the screen, so no line sits faded as if under a veil while it is being read
-  ScrollTrigger.create({ trigger: p, start: 'top 92%', end: 'bottom 80%', scrub: true, onUpdate: (st) => paint(st.progress) });
+  // the light runs ahead of the reader: it has crossed the last line by the time that line is two fifths up the screen
+  ScrollTrigger.create({ trigger: p, start: 'top 90%', end: 'bottom 62%', scrub: true, onUpdate: (st) => paint(st.progress) });
 }
