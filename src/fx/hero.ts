@@ -14,50 +14,99 @@ export function initHero() {
   const pic = $('[data-hero-pic]', hero)!;
   const photo = $<HTMLImageElement>('.hero-photo', hero)!;
   const copy = $('[data-hero-copy]', hero)!;
+  const title = $('.hero-title', hero)!;
+  const more = $('.hero-more', hero);
   const shade = $('.hero-pic-shade', hero)!;
   const cap = $('.hero-pic-cap', hero)!;
   const header = $('[data-header]');
   const lines = $$('.hero-title .line > span', hero);
   const dot = $('.hero-dot', hero);
+  const flyEl = $('.hero-win[data-fly]', hero) || $('.hero-win', hero)!;
+  const st = { p: 0 };
+  let flyWin: Win | undefined; // set once the pills are built below
 
-  /* ---------- the photo's window ---------- */
-  const st = { p: 0, open: env.reduced ? 1 : 0 };
-  let top = 0, side = 0, H = 0;
+  /* ---------- reduced motion: a still window under the copy ---------- */
+  const still = () => {
+    const H = stage.clientHeight, side = Math.max(innerWidth * 0.04, 16);
+    const top = Math.min(copy.offsetTop + copy.offsetHeight + clamp(H * 0.05, 24, 48), H - 150);
+    pic.style.clipPath = `inset(${top.toFixed(1)}px ${side.toFixed(1)}px 24px ${side.toFixed(1)}px round 8px)`;
+  };
+
+  /* ---------- the fly-through ---------- */
+  // Geometry is measured with the headline at rest (no transform), once per resize, never per frame. Everything is
+  // in stage pixels. The photo's aspect comes from the file's own width and height attributes.
+  const A = (Number(photo.getAttribute('width')) || 3) / (Number(photo.getAttribute('height')) || 2);
+  const g = { W: 1, H: 1, px: 0, py: 0, pw: 1, ph: 1, ox: 0, oy: 0, Smax: 1, Dc: 1, Lc: 0, Tc: 0 };
+  const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const sine = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
   const measure = () => {
-    H = stage.clientHeight;
-    side = Math.max(innerWidth * 0.04, 16);
-    const gap = clamp(H * 0.05, 24, 48);
-    top = Math.min(copy.offsetTop + copy.offsetHeight + gap, H - 150);
+    const prev = title.style.transform;
+    title.style.transform = 'none';
+    const sr = stage.getBoundingClientRect(), fr = flyEl.getBoundingClientRect(), tr = title.getBoundingClientRect();
+    title.style.transform = prev;
+    g.W = sr.width; g.H = sr.height;
+    g.px = fr.left - sr.left; g.py = fr.top - sr.top; g.pw = Math.max(1, fr.width); g.ph = Math.max(1, fr.height);
+    // the pill's centre relative to the headline's own box: the point the headline scales around
+    g.ox = fr.left + fr.width / 2 - tr.left; g.oy = fr.top + fr.height / 2 - tr.top;
+    // big enough that the pill's straight middle covers the screen once its round ends have squared off
+    g.Smax = 1.06 * Math.max(g.W / g.pw, g.H / g.ph);
+    // the photo at cover size, placed where object-position 58% 60% would place it
+    g.Dc = Math.max(g.W, g.H * A); g.Lc = (g.W - g.Dc) * 0.58; g.Tc = (g.H - g.Dc / A) * 0.6;
+    Object.assign(photo.style, { inset: 'auto', left: `${g.Lc.toFixed(1)}px`, top: `${g.Tc.toFixed(1)}px`, width: `${g.Dc.toFixed(1)}px`, height: `${(g.Dc / A).toFixed(1)}px`, objectFit: 'fill', transformOrigin: '0 0' });
+    lastT = lastClip = lastPh = '';
   };
-  let writePan: (() => void) | null = null;
-  const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+  let lastClip = '', lastT = '', lastPh = '', flying = false;
   const apply = () => {
-    const e = ease(clamp(st.p / 0.82, 0, 1));
-    const closed = H - top; // how far the window still has to rise during the intro
-    const wt = (top + closed * (1 - st.open)) * (1 - e);
-    const ws = side * (1 - e), wb = 24 * (1 - e), wr = 8 * (1 - e);
-    pic.style.clipPath = `inset(${wt.toFixed(1)}px ${ws.toFixed(1)}px ${wb.toFixed(1)}px ${ws.toFixed(1)}px round ${wr.toFixed(1)}px)`;
-    photo.style.transform = `scale(${(1.14 - 0.14 * e).toFixed(4)})`;
-    const fade = clamp(st.p / 0.42, 0, 1);
-    copy.style.transform = `translate3d(0, ${(-fade * 90).toFixed(1)}px, 0)`;
-    copy.style.opacity = String(1 - fade);
-    copy.style.visibility = fade >= 1 ? 'hidden' : '';
-    shade.style.opacity = String(e);
-    cap.style.opacity = String(clamp((st.p - 0.75) / 0.25, 0, 1));
-    header?.classList.toggle('over-photo', st.p > 0.55);
-    writePan?.();
+    if (env.reduced) { still(); return; }
+    const p = st.p;
+    const t = clamp(p / 0.86, 0, 1);
+    if (flying !== p > 0.0005) {
+      flying = p > 0.0005;
+      hero.classList.toggle('is-flying', flying);
+    }
+    // the zoom is exponential, so the flight keeps one speed instead of rushing at the end
+    const S = Math.pow(g.Smax, sine(t));
+    const m = smooth(0, 0.62, t);
+    const c0x = g.px + g.pw / 2, c0y = g.py + g.ph / 2;
+    const cx = c0x + (g.W / 2 - c0x) * m, cy = c0y + (g.H / 2 - c0y) * m;
+    const tf = t > 0 ? `translate(${(cx - c0x).toFixed(2)}px, ${(cy - c0y).toFixed(2)}px) scale(${S.toFixed(4)})` : '';
+    if (tf !== lastT) {
+      lastT = tf;
+      title.style.transformOrigin = `${g.ox.toFixed(1)}px ${g.oy.toFixed(1)}px`;
+      title.style.transform = tf;
+    }
+    // the window is the pill's box at this scale; its round ends square off in the last part of the flight
+    const w = g.pw * S, h = g.ph * S, l = cx - w / 2, tp = cy - h / 2;
+    const r = (h / 2) * (1 - smooth(0.5, 0.94, t));
+    const lim = (v: number) => Math.max(-g.W, v).toFixed(1);
+    const clip = t >= 1 ? 'inset(0px)' : `inset(${lim(tp)}px ${lim(g.W - l - w)}px ${lim(g.H - tp - h)}px ${lim(l)}px round ${r.toFixed(1)}px)`;
+    if (clip !== lastClip) { lastClip = clip; pic.style.clipPath = clip; }
+    // the photo inside starts as exactly the pill's crop, carried along with the pill, and widens to the whole photo
+    // at cover size. Its edges are blended linearly, so the photo covers the window at every step.
+    const cw = flyWin || { cx: 0.5, cy: 0.5, zw: 0.3, ox: 0, oy: 0 };
+    const sw = cw.zw, sh = sw * A * (g.ph / g.pw);
+    const sx = clamp(cw.cx - sw / 2 + cw.ox * sw, 0, 1 - sw), sy = clamp(cw.cy - sh / 2 + cw.oy * sh, 0, 1 - sh);
+    const D0 = g.pw / sw;
+    const D1 = D0 * S, L1 = cx + (g.px - sx * D0 - c0x) * S, T1 = cy + (g.py - (sy * D0) / A - c0y) * S;
+    const b = smooth(0.08, 0.96, t);
+    const D = D1 + (g.Dc - D1) * b, L = L1 + (g.Lc - L1) * b, T = T1 + (g.Tc - T1) * b;
+    const ph = `translate(${(L - g.Lc).toFixed(1)}px, ${(T - g.Tc).toFixed(1)}px) scale(${(D / g.Dc).toFixed(4)})`;
+    if (ph !== lastPh) { lastPh = ph; photo.style.transform = ph; }
+    // the rest of the copy is gone before the growing headline can reach it; the headline flies on past the edges
+    const f = clamp(p / 0.06, 0, 1);
+    if (more) { more.style.opacity = String(1 - f); more.style.transform = f ? `translate3d(0, ${(f * 24).toFixed(1)}px, 0)` : ''; more.style.visibility = f >= 1 ? 'hidden' : ''; }
+    copy.style.visibility = t >= 1 ? 'hidden' : '';
+    shade.style.opacity = String(smooth(0.72, 1, t));
+    cap.style.opacity = String(clamp((p - 0.86) / 0.14, 0, 1));
+    // the header turns light only once the photo is behind all of it
+    header?.classList.toggle('over-photo', tp <= 0 && l <= 0 && l + w >= g.W);
   };
-  measure();
-  apply();
-  const winRo = new ResizeObserver(() => { measure(); apply(); });
-  winRo.observe(stage); winRo.observe(copy);
-  window.addEventListener('load', () => { measure(); apply(); }, { once: true });
-  document.fonts?.ready.then(() => { measure(); apply(); });
+  const refit = () => { if (!env.reduced) measure(); apply(); };
 
   if (!env.reduced) {
     gsap.to(st, {
       p: 1, ease: 'none', onUpdate: apply,
-      scrollTrigger: { trigger: hero, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 0.95)}`, scrub: true, invalidateOnRefresh: true },
+      scrollTrigger: { trigger: hero, start: 'top top', end: () => `+=${Math.round(window.innerHeight * 1.05)}`, scrub: true, invalidateOnRefresh: true },
     });
   }
 
@@ -88,8 +137,14 @@ export function initHero() {
       w.ctx.drawImage(src, sx, sy, sw, sh, 0, 0, cw, ch);
     }
   };
-  const ro = new ResizeObserver(() => { sizeWins(); draw(); });
+  flyWin = wins.find((w) => w.el === flyEl);
+  const ro = new ResizeObserver(() => { sizeWins(); draw(); refit(); });
   wins.forEach((w) => ro.observe(w.el));
+  refit();
+  const winRo = new ResizeObserver(refit);
+  winRo.observe(stage); winRo.observe(copy);
+  window.addEventListener('load', refit, { once: true });
+  document.fonts?.ready.then(refit);
   const shown = () => {
     pic.classList.add('is-in');
     src.decoding = 'async';
@@ -103,7 +158,7 @@ export function initHero() {
   let running = false;
   const loop = () => {
     const drifting = wins.some((w) => Math.abs(w.tx - w.ox) > 0.0004 || Math.abs(w.ty - w.oy) > 0.0004);
-    if (drifting && st.p < 0.6) draw();
+    if (drifting && st.p < 0.002) draw();
     else { running = false; gsap.ticker.remove(loop); }
   };
   const wake = () => { if (!running) { running = true; gsap.ticker.add(loop); } };
@@ -118,31 +173,10 @@ export function initHero() {
     hero.addEventListener('pointerleave', () => { wins.forEach((w) => { w.tx = 0; w.ty = 0; }); wake(); });
   }
 
-  /* ---------- the photo behind the window pans gently against the pointer ---------- */
-  // It moves the <picture>, so the scroll scale on the <img> stays as it is. The photo is scaled 1.14 while the
-  // window is small, which leaves ~7% spare on every side; the pan fades out as the window opens to full screen.
-  const picEl = $('picture', pic);
-  if (picEl && env.finePointer && !env.reduced) {
-    const o = { x: 0, y: 0 };
-    let last = '';
-    writePan = () => {
-      const k = 1 - ease(clamp(st.p / 0.82, 0, 1));
-      const t = `translate3d(${(o.x * k).toFixed(1)}px, ${(o.y * k).toFixed(1)}px, 0)`;
-      if (t !== last) { last = t; picEl.style.transform = t; }
-    };
-    const qx = gsap.quickTo(o, 'x', { duration: 1.6, ease: 'power3.out', onUpdate: writePan });
-    const qy = gsap.quickTo(o, 'y', { duration: 1.6, ease: 'power3.out', onUpdate: writePan });
-    hero.addEventListener('pointermove', (e) => {
-      const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
-      qx(-nx * 44); qy(-ny * 26);
-    }, { passive: true });
-    hero.addEventListener('pointerleave', () => { qx(0); qy(0); });
-  }
-
   /* ---------- headline letters shy away from the pointer and spring back ---------- */
-  if (env.finePointer && !env.reduced) letterPush(hero, $('.hero-title', hero)!, () => st.p < 0.4);
+  if (env.finePointer && !env.reduced) letterPush(hero, title, () => st.p < 0.002);
 
-  /* ---------- intro: lines rise, the pills open the words apart, the window rises ---------- */
+  /* ---------- intro: lines rise, the pills open the words apart ---------- */
   const fades = $$('.hero-lead, .hero-actions, .hero-tags', hero);
   const narrow = innerWidth < 768;
   if (!env.reduced) {
@@ -156,14 +190,13 @@ export function initHero() {
   }
   const intro = () => {
     if (env.reduced) return;
-    const tl = gsap.timeline({ defaults: { ease: 'settle' }, onComplete: () => { if (!narrow) gsap.set(wins.map((w) => w.el), { clearProps: 'width' }); measure(); apply(); queueRefresh(); } });
+    const tl = gsap.timeline({ defaults: { ease: 'settle' }, onComplete: () => { if (!narrow) gsap.set(wins.map((w) => w.el), { clearProps: 'width' }); refit(); queueRefresh(); } });
     tl.to(lines, { yPercent: 0, autoAlpha: 1, duration: 1.2, stagger: 0.12 }, 0)
       .to(wins.map((w) => w.el), narrow
         ? { scale: 1, duration: 1.3, stagger: 0.14, clearProps: 'scale' }
         : { width: (i, el: HTMLElement) => `${parseFloat(getComputedStyle(el.closest('.hero-title')!).fontSize) * 1.72}px`, duration: 1.3, stagger: 0.14, onUpdate: () => { sizeWins(); draw(); } }, 0.35)
       .to(dot, { scale: 1, duration: 0.9, ease: 'back.out(2.4)' }, 0.9)
-      .to(fades, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.09 }, 0.7)
-      .to(st, { open: 1, duration: 1.6, ease: 'architect', onUpdate: () => { measure(); apply(); } }, 0.5);
+      .to(fades, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.09 }, 0.7);
   };
   return { intro };
 }
