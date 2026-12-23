@@ -68,18 +68,14 @@ em, i, cite, dfn, var, address, blockquote, q { font-style: normal; }
 .h2 em, .ho-title em { color: var(--head-soft); }
 .hero-title em { color: inherit; }
 .lead { font-size: var(--fs-lead); line-height: 1.55; color: var(--ink-2); max-width: 52ch; }
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--f-body); font-weight: 500; font-size: 13px; letter-spacing: 0.01em; text-transform: none; color: var(--head); margin-bottom: 24px; }
-.eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none; }
 .sec-head { display: grid; gap: 28px; margin-bottom: clamp(48px, 6vw, 96px); max-width: 1100px; }
-.sec-head .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--f-body); font-weight: 500; font-size: 13px; letter-spacing: 0.01em; text-transform: none; color: var(--head); margin-bottom: 24px; }
-.eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none; }
 .ul { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size var(--d2) var(--e-settle); }
 .ul:hover { background-size: 0 1px; background-position: 100% 100%; }
 
 /* ---------- system ----------
    Surfaces: solid fills. Cards and photos 8px; no blurred shadows anywhere (Đạt), a card may carry a 1px hairline; panels 8px flat; tags 6px; buttons, chips and toggles are pills; dots round.
    Depth: on hover a component lifts a few px and leaves a crisp, unblurred footprint (see the HOVER block in sections.css).
-   Type: Newsreader for headings and figures (regular weight, never italic), Outfit for everything else. Labels are Outfit 500, 11.5-12px, uppercase, tracked .1-.14em.
+   Type: Newsreader for headings and figures (regular weight, never italic), Outfit for everything else. Only these two families, and no eyebrow labels above headings.
    Controls: buttons and inputs 52px, chips and toggles 44px. Text links end in an arrow that steps right on hover. */
 dl dt { font-family: var(--f-body); font-size: 13px; font-weight: 500; letter-spacing: 0.01em; text-transform: none; color: var(--ink-3); }
 
@@ -109,7 +105,7 @@ dl dt { font-family: var(--f-body); font-size: 13px; font-weight: 500; letter-sp
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 
 .link-btn { position: relative; display: inline-flex; align-items: center; gap: 12px; font-weight: 500; padding: 6px 0; }
-.link-btn::after { content: '→'; font-weight: 400; transition: translate 0.3s var(--e-lift, ease-out); }
+.link-btn::after { content: ''; flex: none; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--arrow) center / contain no-repeat; mask: var(--arrow) center / contain no-repeat; transition: translate 0.3s var(--e-lift, ease-out); }
 .link-btn:hover::after, .link-btn:focus-visible::after, :hover > * > .link-btn::after { translate: 6px 0; }
 
 .round-btn { width: 52px; height: 52px; border-radius: var(--r-pill); display: grid; place-items: center; --ring: inset 0 0 0 1px var(--line-2); }
@@ -307,7 +303,7 @@ a:hover .roll > span, a:focus-visible .roll > span { transform: translateY(-100%
 .lb-prev { left: var(--m); top: 50%; }
 .lb-next { right: var(--m); top: 50%; }
 .lb-close { right: var(--m); top: calc(var(--m) + env(safe-area-inset-top)); }
-.lb-count { position: absolute; left: var(--m); top: calc(var(--m) + 14px); font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.06em; }
+.lb-count { position: absolute; left: var(--m); top: calc(var(--m) + 14px); font-family: var(--f-body); font-size: 12px; letter-spacing: 0.06em; }
 @media (max-width: 767px) { .lb-prev, .lb-next { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)); } }
 
 /* hint text per pointer type */

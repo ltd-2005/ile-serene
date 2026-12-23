@@ -88,7 +88,7 @@ export function initMaskHead() {
   if (!box) return;
   const stage = $('.mh-stage', box)!, fig = $('.mh-ph', box)!, cv = $<HTMLCanvasElement>('.mh-canvas', box)!;
   const copy = $('.mh-copy', box)!, key = $('.mh-key', box)!, title = $('.mh-title', box)!;
-  const fades = $$<HTMLElement>('.eyebrow, .mh-title, .mh-text', copy);
+  const fades = $$<HTMLElement>('.mh-title, .mh-text', copy);
   if (env.reduced) { box.classList.add('is-still'); return; }
   box.classList.add('is-live');
   const word = fig.dataset.word || key.textContent || '';

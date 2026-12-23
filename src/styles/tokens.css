@@ -30,7 +30,8 @@
   /* type */
   --f-display: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --f-body: 'Outfit Variable', system-ui, sans-serif;
-  --f-mono: 'Outfit Variable', system-ui, sans-serif;
+  /* the text-link arrow is drawn, not typed: neither Newsreader nor Outfit has a → glyph, and a typed one would pull in a third (system) font */
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8h11M9 4l4 4-4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --fs-h1: clamp(44px, 5.6vw, 100px);
   --fs-h2: clamp(38px, 4.9vw, 84px);
   --fs-h2-side: clamp(36px, 3.8vw, 64px);
