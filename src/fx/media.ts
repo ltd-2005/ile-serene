@@ -144,7 +144,7 @@ export let firstScreen: Promise<void> = Promise.resolve();
 /** Photo slots: tinted blocks with a caption until the real file is in /public/media.
     First screen first: frames on screen at load start at once at high priority; everything else within three
     screens is held until those are in (or 2.5 s), then starts nearest first. A held frame that scrolls into view
-    starts at once. After the page has loaded, a background queue pulls the rest in, nearest first, three at a time,
+    starts at once. Once the first screen is in, a background queue pulls the rest in, nearest first, four at a time,
     and on a slow link sharpens them afterwards. */
 export function initMedia() {
   const slots = $$<HTMLElement>('[data-img]').filter((el) => exists(el.dataset.img!));
@@ -161,15 +161,26 @@ export function initMedia() {
   const view = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { const el = e.target as HTMLElement; view.unobserve(el); held.delete(el); reveal(el, true); }
   });
+  /* Frames inside a strip that clips or scrolls sideways (the gallery reel, the Days slats on phones, the loop deck
+     with reduced motion) never count as near on their own, because an observer stops at a clipping ancestor: they
+     would wait until they slid into the strip's window and fade in there. So such a strip is watched as one, and
+     when it comes near every frame in it starts. */
+  const groups = new Map<Element, HTMLElement[]>();
   const near = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
-      const el = e.target as HTMLElement;
-      near.unobserve(el);
-      if (open) reveal(el); else { held.add(el); view.observe(el); }
+      near.unobserve(e.target);
+      for (const el of groups.get(e.target) || [e.target as HTMLElement]) {
+        if (open) reveal(el); else { held.add(el); view.observe(el); }
+      }
     }
   }, { rootMargin: '300% 300% 300% 300%' });
-  slots.forEach((s) => near.observe(s));
+  slots.forEach((s) => {
+    const g = s.closest('.reel, .slat-row, .loop-stage, [data-media-group]');
+    if (!g) return near.observe(s);
+    if (!groups.has(g)) { groups.set(g, []); near.observe(g); }
+    groups.get(g)!.push(s);
+  });
   firstScreen.then(() => {
     open = true;
     view.disconnect();
@@ -206,12 +217,13 @@ export function initMedia() {
     running++;
     prefetch(u, all.get(u)).then(() => { running--; worker(); });
   };
-  // the queue waits for the page's own load and the first screen, so it never competes with them, then runs three
-  // at a time; on Save-Data or 2G only the near-screen observer above runs
+  // the queue waits for the first screen, so it never competes with it, then runs four at a time (a slow link: two).
+  // It does not wait for the page's load event: the near-screen frames above hold that back, and every second the
+  // queue sits idle is a photo further down that might not be in when the visitor gets there.
+  // On Save-Data or 2G only the near-screen observer above runs.
   if (env.saveData) return;
-  const start = () => { for (let i = 0; i < 3; i++) worker(); };
-  const kick = () => firstScreen.then(() => (window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 400 }) : setTimeout(start, 50)));
-  if (document.readyState === 'complete') kick(); else window.addEventListener('load', kick, { once: true });
+  const start = () => { for (let i = 0; i < (env.slowNet ? 2 : 4); i++) worker(); };
+  firstScreen.then(() => (window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 300 }) : setTimeout(start, 50)));
 }
 
 /** Build a placeholder figure (used by the drawer, lightbox and hover preview). */
