@@ -9,7 +9,7 @@ and records every original's size in src/fx/photo-sizes.json, so the page can pi
 that still covers a frame at the screen's pixel density. The .jpg stays as the source and the fallback.
 
 Quality is set by measurement, not by eye: each copy starts at AVIF q58 / WebP q80 and steps up until it scores
-SSIM >= 0.96 against the original (resized with Lanczos for the 720 copies). Smooth photos stay small, textured
+SSIM >= 0.975 against the original (resized with Lanczos for the 720 copies). Smooth photos stay small, textured
 ones (night sky, reef, rain) get the bits they need. A copy that already passes is left alone, so its file and
 the visitor's cached copy stay the same; --force re-encodes every copy from scratch.
 Needs Pillow 11.2+ (AVIF built in) or pillow-avif-plugin, and numpy.
@@ -21,7 +21,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MEDIA = os.path.join(ROOT, "public", "media")
 SIZES = os.path.join(ROOT, "src", "fx", "photo-sizes.json")
-SMALL, TARGET = 720, 0.96
+SMALL, TARGET = 720, 0.975
 QUALITY = {"avif": range(58, 91, 4), "webp": range(80, 96, 3)}
 OPTS = {"avif": lambda q: dict(quality=q, speed=4), "webp": lambda q: dict(quality=q, method=6)}
 

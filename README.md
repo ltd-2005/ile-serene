@@ -27,7 +27,7 @@ Drop files into `public/media/` with the names in `ASSETS.md`. Missing files sho
 
 File names start with the photo's number, then a slug from its caption (`22-nest-team.jpg`). The numbers follow the generation batches listed in `tools/photo-batches.json`; to renumber, edit that list and run `python3 tools/renumber-photos.py`, which renames the files and rewrites every reference. `tools/make-photos.py` reads names as they are, so the number is only for keeping the files in order.
 
-The hero uses one photo, photo 1 (the north landing), served as `01-jetty-hero-800` and `01-jetty-hero-1200` (.avif and .webp) and preloaded in `index.html`; the two pill windows in the headline are drawn from that same photo. The site has no video.
+The hero uses one photo, photo 1 (the north landing), served as `01-jetty-hero-800` and `01-jetty-hero-1280` (.avif and .webp) and preloaded in `index.html`; the two pill windows in the headline are drawn from that same photo. The site has no video.
 
 ## Forms
 

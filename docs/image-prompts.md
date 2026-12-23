@@ -111,7 +111,7 @@ Photo 5 is also the social sharing image (1.91:1, keeps the middle 79% of the he
 - **Sizes:** 16:10 at 3200 x 2000, 16:9 at 3200 x 1800, 3:2 at 3000 x 2000, 4:3 at 2800 x 2100, 1:1 at 2400 x 2400, 4:5 at 2000 x 2500, 3:4 at 1950 x 2600. If the tool can't, upscale with a plain photo upscaler, not a "creative" one.
 - **Midjourney v7:** add `--ar W:H --style raw --stylize 50 --no` and the Avoid list. Flux or SDXL: keep CFG low (3 to 4.5 for Flux, 4 to 6 for SDXL).
 - **Camera words** (body, lens, exposure) are steering words. No generator obeys them exactly, but they pull the result toward real optics. Keep them in.
-- **Replacing a file:** save it over the old one in `public/media/` under the same name (JPEG, quality about 86), then run `python3 tools/make-photos.py NN-slug.jpg`. Two exceptions: photo 1's hero cuts (`01-jetty-hero-800/1200.avif/.webp`) are cut by hand from the top of photo 1, and photo 4 is a WebP whose sky is keyed out to transparent.
+- **Replacing a file:** save it over the old one in `public/media/` under the same name (JPEG, quality 95, no chroma subsampling: it is the master copy, visitors get the AVIF/WebP copies), then run `python3 tools/make-photos.py NN-slug.jpg`. Two exceptions: photo 1's hero cuts (`01-jetty-hero-800/1280.avif/.webp`) are the whole of photo 1 at 800 and 1280 px wide, and photo 4 is a WebP whose sky is keyed out to transparent. Gemini images carry a sparkle mark 48 px wide, centred 120 px in from the bottom right corner; remove it before saving.
 
 ---
 

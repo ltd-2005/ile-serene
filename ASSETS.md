@@ -8,7 +8,7 @@
 
 **People:** no portraits and no close-ups of anyone. People appear only in wide shots of two or three people doing something, small in the frame and turned away from the camera, and never in a photo that is also used as a pill.
 
-**To replace a photo:** save the new file in `public/media/` under the same name, then run `python3 tools/make-photos.py NN-slug.jpg` to rebuild its AVIF/WebP copies. Photo 1 also has two hand-made hero cuts, `01-jetty-hero-800` and `01-jetty-hero-1200` (.avif and .webp), preloaded as the page's first image. Photo 4 is a WebP whose sky is keyed out to transparent.
+**To replace a photo:** save the new file in `public/media/` under the same name, then run `python3 tools/make-photos.py NN-slug.jpg` to rebuild its AVIF/WebP copies. Photo 1 also has two hand-made hero cuts, `01-jetty-hero-800` and `01-jetty-hero-1280` (.avif and .webp), preloaded as the page's first image. Photo 4 is a WebP whose sky is keyed out to transparent.
 
 | # | File name | Caption | Generate at | Used in | People |
 |---|---|---|---|---|---|
